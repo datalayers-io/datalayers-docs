@@ -8,29 +8,50 @@ description: "Datalayers 数据备份与恢复指南：介绍 dldump 的核心�
 
 数据库备份与恢复用于保护数据安全，防止数据丢失或损坏。通过定期备份，可以在系统故障、硬件损坏或人为误操作后，将数据库恢复到最近的可用状态，确保业务连续性和数据完整性。本文介绍如何使用 Datalayers 提供的工具完成数据备份与恢复。
 
-`dldump` 是 Datalayers 提供的数据导出与导入工具，适合用于单库、单表或全库级别的备份恢复操作。
+`dldump` 是 Datalayers 提供的数据导出与导入工具，主要功能包括：
+
+- 全库、单库、单表级别的备份与恢复。
+- 按时间范围过滤导出数据、按固定时间窗口导出与导入。
+- 仅备份元信息、仅备份数据，或同时备份元信息和数据。
+
+建议在执行大规模备份或恢复前，先使用 `--dry-run` 预览计划，确认数据库、表、时间范围和窗口划分符合预期。
 
 ## 工具使用说明
 
-`dldump` 提供了丰富的命令行选项。您可以执行 `dldump --help` 查看全部子命令和选项。下面对几个常用参数进行说明：
+`dldump` 提供了丰富的命令行选项。您可以执行 `dldump --help` 查看全部子命令和选项。下表列出常用参数及其适用模式：
 
-| 参数 | 简写 | 描述 |
-| --- | --- | --- |
-| --host | -h | 指定 Datalayers 实例的地址，默认为：127.0.0.1 |
-| --port | -P | 指定 Datalayers 实例的 SQL 服务端口，默认为：8360 |
-| --username | -u | 指定用于鉴权的用户名，默认为：admin |
-| --password | -p | 指定用于鉴权的密码，默认为：public |
-| --output | -o | 指定备份时数据的存储路径。为了避免用户无意间覆盖之前的备份，要求导出时指定的目录为空 |
-| --input | -i | 指定恢复时数据的加载路径。如果指定的目录为空，则会中止恢复操作 |
-| --meta | - | 指定备份时是否要包含元信息（如：建库和建表语句），默认包含元信息。如果不备份元信息，您可以传入 --meta false |
-| --data | - | 指定备份时是否要包含表数据，默认包含表数据。如果要求不备份表数据，您可以传入 --data false |
-| --database | -d | 导出时：`-d` 用于选择备份 **指定的数据库** 。如果不指定，默认备份所有数据库。<br />导入时：`-d` 用于从备份目录中选择 **哪个数据库** 进行导入。**注意：`-d` 不是用来指定将数据导入到目标数据库的名称**。即导入时的目标数据库名就是备份时的原数据库名，不可通过 `-d` 更改。 |
-| --table | -t | 导出时：`-t` 用于选择备份指定数据库下的 **某张表** 。指定 `-t` 时必须同时指定 `-d`。<br />导入时：`-t` 用于从备份目录中选择 **哪张表** 进行导入。**注意：`-t` 不是用来指定将数据导入到目标表的名称**。即导入时的目标表名就是备份时的原表名，不可通过 `-t` 更改。 |
-| --max-file-size | -s | 指定一个数据文件大小的最大值，默认为 8GiB。只支持整型作为合法的输入。单位为：GiB |
-| --start | - | 指定一个时间戳，时间戳大于或等于 start 的表数据才会被备份。合法的日期格式和整型均认为是合法的时间戳 |
-| --end | - | 指定一个时间戳，时间戳小于或等于 end 的表数据才会被备份。合法的日期格式和整型均认为是合法的时间戳 |
-| --tls | - | 通过 TLS 加密方式与数据库进行交互。自签证书则需指定 root ca，如：--tls /etc/datalayers/datalayers.crt |
-| --help | - | show this help, then exit |
+| 参数 | 简写 | 适用 | 默认值 | 描述 |
+| --- | --- | --- | --- | --- |
+| --host | -h | 通用 | 127.0.0.1 | 指定 Datalayers 实例的地址 |
+| --port | -P | 通用 | 8360 | 指定 Datalayers 实例的 SQL 服务端口 |
+| --username | -u | 通用 | admin | 指定用于鉴权的用户名 |
+| --password | -p | 通用 | public | 指定用于鉴权的密码 |
+| --tls | - | 通用 | 关闭 | 通过 TLS 加密方式与数据库交互。自签证书需指定 root CA，如：`--tls /etc/datalayers/datalayers.crt` |
+| --output | -o | 导出 | - | 指定备份数据的存储路径。要求目录不存在或完全为空；目录不存在时会自动创建。`--dry-run` 不会创建目录 |
+| --input | -i | 导入 | - | 指定恢复数据的加载路径。目录必须存在且非空，并包含 `metadata.json` |
+| --meta | - | 通用 | true | 导出时控制是否包含元信息（建库、建表语句）；导入时控制是否执行元信息导入 |
+| --data | - | 通用 | true | 导出时控制是否包含表数据；导入时控制是否导入表数据 |
+| --database | -d | 通用 | 全部 | 导出时选择要备份的数据库；导入时从备份目录中选择要导入的数据库 |
+| --table | -t | 通用 | 全部 | 导出时选择指定数据库下的某张表；导入时从备份目录中选择要导入的表。指定 `-t` 时必须同时指定 `-d` |
+| --add-if-not-exists | - | 导出 | false | 在 `schema.json` 的建库和建表语句中加入 `IF NOT EXISTS`。**该参数仅在导出时生效，导入时传入不会改变行为** |
+| --start | - | 导出 | - | 指定时间下界，时间戳大于或等于 start 的数据才会被导出。指定 `--time-window` 时，start 同时作为窗口对齐锚点 |
+| --end | - | 导出 | - | 指定时间上界，时间戳小于或等于 end 的数据才会被导出。start 不能晚于 end |
+| --time-window | - | 导出 | - | 按固定时长窗口导出数据，例如 `1h`、`1d`。仅支持 Parquet 格式导出 |
+| --format | -f | 导出 | parquet | 指定导出格式：`parquet` 或 `csv`。CSV 仅支持导出，不能用于导入 |
+| --max-file-size | -s | 导出 | 8GiB | 指定单个数据文件的大小上限。例如 `512MB`、`1.5GB` 等；裸整数按 GiB 解释；`0` 表示不按大小切分 |
+| --compression | -c | 导出 | zstd(1) | 指定 Parquet 压缩算法，支持 uncompressed、snappy、gzip(level)、lzo、brotli(level)、lz4、zstd(level)、lz4_raw 等 |
+| --dry-run | - | 通用 | false | 只构建并打印导出/导入计划，不写入数据、不创建表、不创建输出目录 |
+| --verbose | - | 通用 | false | 配合 `--dry-run` 使用，打印更详细的导出/导入计划 |
+| --jobs | -j | 通用 | 逻辑核数 | 指定并行任务数；未指定时使用主机的逻辑核数 |
+| --flush-per-window | - | 导入 | false | 仅可用于时间窗口导入。每导入完一个窗口后执行一次 `FLUSH TABLE ... SYNC` |
+| --compact-after-import | - | 导入 | false | 在所有数据导入成功后压缩目标表 |
+| --compat-mode | - | 导入 | strict | 导入兼容模式：`strict` 或 `relaxed`。`relaxed` 会忽略部分不兼容的建表选项 |
+| --ignore-checksum | - | 导入 | false | 跳过 `metadata.json` 的校验和检查。仅建议在确认元数据损坏且能接受风险时使用 |
+| --object-store-provider | - | 通用 | local | 指定对象存储类型。目前仅支持 `local` |
+| --log-level | - | 通用 | info | 指定日志级别，排查问题时可设置为 `debug` |
+| --help | - | 通用 | - | 显示帮助信息并退出 |
+
+> **注意**：`--meta` 和 `--data` 不能同时设置为 `false`。
 
 ## 备份与恢复
 
@@ -57,7 +78,7 @@ Query OK, 0 rows affected. (0.001 sec)
     sid INT32,
     value REAL,
     flag INT8,
-    timestamp key(ts),
+    timestamp key(ts)
     )
 PARTITION BY HASH(sid) PARTITIONS 2
 ENGINE=TimeSeries;
@@ -85,20 +106,110 @@ Query OK, 10 rows affected. (0.002 sec)
 dldump -h localhost -P 8360 -d test -o /tmp/datalayers/backup
 ```
 
-该命令会将 1 号节点的数据导出到指定的 `/tmp/datalayers/backup` 目录。
-
-备份完成后，`/tmp/datalayers/backup` 目录结构如下：
+该命令会将 1 号节点的 `test` 数据库导出到指定的 `/tmp/datalayers/backup` 目录。备份完成后，目录结构如下：
 
 ```text
-backup
-  - test
-    - create.sql
-    - device_0.parquet
+backup/
+├── metadata.json
+├── schema.json
+└── test/
+    └── device/
+        ├── 0_0.parquet
+        └── 1_0.parquet
 ```
 
-`dldump` 会为每个数据库创建独立的备份目录，并使用数据库名称作为目录名。例如，`test` 数据库对应同名目录 `test`。该目录中的 `create.sql` 文件包含建库语句以及各表的建表语句，其他文件则为表数据文件。表数据文件的命名规则为 `<table_name>_<sequence>.parquet`：其中 `table_name` 表示表名，如示例中的 `device`；`sequence` 表示该文件是该表导出的第几个数据文件，`dldump` 会按导出顺序为其编号。
+各文件和目录的含义如下：
 
-> **注**：如果您开启了文件系统的“显示隐藏文件和目录”选项，还会在 `test` 目录下看到 `.schema` 文件。为保证恢复时的 schema 与备份时保持一致，`dldump` 会在备份阶段将所有表的 schema 统一编码到 `.schema` 文件中，并在恢复阶段从中解码。
+- `metadata.json`：备份的提交日志与索引文件，记录备份数据的布局、时间窗口范围、表/分区的行数与文件数，以及校验和（checksum）。导入时必须存在，普通用户不建议手动修改。
+- `schema.json`：建库和建表语句集合，仅在 `--meta true` 时生成。恢复时 `dldump` 会从中读取并执行建库、建表语句。
+- `<database>/<table>/<partition>_<sequence>.parquet`：表数据文件。其中 `partition` 表示服务端分区号，`sequence` 表示该分区的第几个数据文件。当单个分区的数据超过 `--max-file-size` 时，会生成多个文件。
+- 如果数据库名或表名包含特殊字符，备份路径中的名称会进行百分号编码。例如数据库名 `a/b` 会编码为 `a%2Fb`。请勿手动重命名备份文件或目录。
+
+> **注**：旧版 `dldump` 使用的 `create.sql` 和 `.schema` 文件已不再生成。依赖这些文件的脚本需要改为读取 `schema.json`，或根据 `metadata.json` 枚举数据文件。
+
+#### 备份时指定时间范围
+
+使用 `--start` 和 `--end` 可以只导出指定时间范围内的数据。两个边界均为闭区间，即 `start <= timestamp <= end`。
+
+``` shell
+dldump -h localhost -P 8360 -d test -t device \
+  --start '2024-09-01 10:00:00' \
+  --end '2024-09-01 10:20:00' \
+  -o /tmp/datalayers/backup_range
+```
+
+`--start` 和 `--end` 支持合法的日期时间字符串，也支持整数时间戳。
+
+#### 按时间窗口备份
+
+使用 `--time-window` 可以按固定时长窗口导出数据，适合大表分段备份和恢复。窗口长度使用 `<正整数><单位>` 格式，单位支持 `m`、`h`、`d`，例如 `30m`、`1h`、`1d`。
+
+窗口具有以下行为：
+
+- 窗口按 UTC 对齐。指定 `--start` 时，以 `--start` 作为窗口对齐锚点；未指定时，以 Unix epoch 作为锚点。
+- 窗口通常为左闭右开区间 `[start, end)`；最后一个窗口以实际最大时间戳结束，并作为闭区间 `[start, end]`，避免边界数据丢失。
+- 只导出包含数据的窗口，不会生成空的前导或尾随窗口。
+- 最后一个窗口可能不足一个完整窗口长度；如果窗口内只有一个时间点，窗口的开始和结束时间可能相同。
+
+建议先使用 `--dry-run --verbose` 查看窗口划分，例如：
+
+``` shell
+dldump -h localhost -P 8360 -d test -t device \
+  --time-window 1d \
+  --start '2024-09-01 10:00:00' \
+  --end '2024-09-02 10:20:00' \
+  --dry-run --verbose \
+  -o /tmp/datalayers/backup_windowed
+```
+
+确认无误后再执行正式导出。
+
+按时间窗口备份的目录类似如下布局：
+
+```text
+backup_windowed/
+├── metadata.json
+├── schema.json
+└── test/
+    └── device/
+        ├── 20240901T100000.000Z__20240902T100000.000Z/
+        │   ├── 0_0.parquet
+        │   └── 1_0.parquet
+        └── 20240902T100000.000Z__20240902T102000.000Z/
+            ├── 0_0.parquet
+            └── 1_0.parquet
+```
+
+#### 仅备份元信息或仅备份数据
+
+根据恢复需求，可以只备份元信息或只备份数据：
+
+``` shell
+# 仅备份元信息，不导出表数据
+dldump -h localhost -P 8360 -d test -o /tmp/datalayers/backup_meta --data false
+
+# 仅备份表数据，不导出建库、建表语句
+dldump -h localhost -P 8360 -d test -o /tmp/datalayers/backup_data --meta false
+```
+
+- `--data false`：只生成 `metadata.json` 和 `schema.json`，不生成 Parquet 数据文件。
+- `--meta false`：只生成 `metadata.json` 和 Parquet 数据文件，不生成 `schema.json`。恢复这类备份时必须使用 `--meta false`，并确保目标表已经存在。
+- `--meta` 和 `--data` 不能同时设置为 `false`。
+
+#### CSV 导出
+
+使用 `--format csv` 可以将单张表导出为 CSV 文件，用于数据交换或离线分析：
+
+``` shell
+dldump -h localhost -P 8360 -f csv -d test -t device -o /tmp/datalayers/csv
+```
+
+上述命令会生成 `/tmp/datalayers/csv/test_device.csv`。CSV 导出具有以下限制：
+
+- 仅支持导出，不支持导入。
+- 必须同时指定 `-d` 和 `-t`。
+- 不支持 `--time-window`；`--data false` 不合法；`--compression` 不生效。
+- 支持通过 `--start` 和 `--end` 过滤时间范围。
 
 ### 数据恢复
 
@@ -119,6 +230,40 @@ dldump -h localhost -P 8360 -i /tmp/datalayers/backup
 ```
 
 该命令会从 `/tmp/datalayers/backup` 路径加载备份文件，并将数据写入 2 号节点。命令执行完成后，数据恢复即完成。
+
+恢复前需要了解以下行为：
+
+- `dldump` 会读取 `metadata.json` 并做必要的校验。校验失败时默认中止恢复；只有在确认元数据损坏且能接受风险时，才使用 `--ignore-checksum` 跳过检查。
+- 如果目标数据库或表已经存在，且备份中的 SQL 没有包含 `IF NOT EXISTS`，恢复会失败。`--add-if-not-exists` 仅在导出时生效。如果需要在已有数据库或表上恢复，请在导出时使用该参数，或先手动删除目标数据库和表。
+- 如果目标表已存在且包含数据，导入会向表中追加数据，不会覆盖或清空原数据，因此可能产生重复数据。如需完全恢复到备份时的状态，请先删除目标表或清空数据。
+- 跨版本恢复时，如果建表选项不兼容，可以尝试 `--compat-mode relaxed`。该模式会忽略部分已知的旧建表选项，但不保证任意表结构都能兼容。
+- 恢复失败后，`dldump` 不会自动回滚或断点续传。请删除或重建受影响的表，然后从头重新执行恢复。
+
+#### 部分恢复
+
+使用 `-d` 和 `-t` 可以从备份中选择要恢复的数据库或表：
+
+``` shell
+# 只恢复 test 数据库
+dldump -h localhost -P 8360 -d test -i /tmp/datalayers/backup
+
+# 只恢复 test 数据库下的 device 表
+dldump -h localhost -P 8360 -d test -t device -i /tmp/datalayers/backup
+```
+
+`-d` 和 `-t` 仅用于从备份中选择要恢复的数据库或表，不能用于将数据导入到不同名称的数据库或表。目标名称始终与备份时保持一致。
+
+#### 仅恢复元信息或仅恢复数据
+
+``` shell
+# 仅恢复元信息，创建空表
+dldump -h localhost -P 8360 -i /tmp/datalayers/backup --data false
+
+# 仅恢复数据，目标表必须已经存在
+dldump -h localhost -P 8360 -i /tmp/datalayers/backup --meta false
+```
+
+如果备份是通过 `--meta false` 导出的，恢复时必须使用 `--meta false`，并提前创建好目标表。
 
 ### 验证数据
 
