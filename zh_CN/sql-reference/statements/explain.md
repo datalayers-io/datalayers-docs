@@ -37,30 +37,17 @@ LIMIT 10;
 
 ## 指标说明
 
-Datalayers 提供 `EXPLAIN ANALYZE` 功能，用于在执行查询的同时收集并展示查询计划中各个算子的运行时指标。在时序表查询场景中，最值得重点关注的是以下两个算子：
+Datalayers 提供 `EXPLAIN ANALYZE` 功能，用于在执行查询的同时收集并展示查询计划中各个算子的运行时指标。在查询场景中，最值得重点关注的是以下两个算子：
 
 - `PartitionedScanExec`：查询计划的前端汇总阶段，负责分区裁剪、向后端发起查询并汇总结果。
 - `ScanExec`：后端分区扫描阶段，负责扫描 Memtable 与 SST 文件。
-
-本文档重点说明这两个算子的指标，并补充基础指标与文件扫描指标的含义和典型值。
-
-### 指标显示模式
-
-不同 EXPLAIN 模式显示的指标范围不同：
-
-| 模式 | 显示内容 |
-| --- | --- |
-| `EXPLAIN` | 计划结构、扫描配置、规划期指标（分区裁剪、ranges、缓存状态等） |
-| `EXPLAIN VERBOSE` | 在上述基础上增加 Memtable / SST 文件明细 |
-| `EXPLAIN ANALYZE` | 在上述基础上增加执行期指标（耗时、等待后端时间、对象存储请求等） |
-| `EXPLAIN ANALYZE VERBOSE` | 同时包含执行期指标和明细信息 |
 
 ### 如何阅读 EXPLAIN ANALYZE 输出
 
 面对一棵较长的执行计划时，建议按以下顺序阅读：
 
 1. 先看 `PartitionedScanExec` 的 `table_partitions`，确认查询裁剪掉了多少分区；再看 `query_request_latency`、`elapsed_total` 和 `wait_backend`，判断时间主要花在等待后端还是前端处理上。
-2. 再看 `ScanExec` 的 `partition_scan`、`last_cache`、`read_parquet_meta` 和 `ranges`，判断每个后端分区是否发生了有效裁剪，以及是否命中 LAST CACHE。
+2. 再看 `ScanExec` 的 `partition_scan`、`last_cache`、`read_parquet_meta` 和 `ranges` 等，判断每个后端分区是否发生了有效裁剪、最终查询了多少 Memtable 与 SST 文件、以及是否命中 LAST CACHE。
 3. 如果查询明显慢在存储访问，再查看 `object_store`、`hybrid_cache` 和文件扫描指标（`file_scan`），判断对象存储请求和 I/O 是否存在浪费。
 
 ### 前端性能指标（PartitionedScanExec）
@@ -78,8 +65,8 @@ PartitionedScanExec: table=`db`.`device`, input_partitions=2, output_partitions=
 | Metric 名称 | 含义 | 显示模式 | 典型值 |
 | --- | --- | --- | --- |
 | `table` | 本次扫描的表名，格式为 `` `schema`.`table` `` | 所有模式 | — |
-| `input_partitions` | 前端接收到的后端结果流数量。一个远端节点可能把多个分区合并成一个流，因此它不一定等于分区数 | 所有模式 | 1~节点数 |
-| `output_partitions` | 该算子输出的 DataFusion 分区数 | 所有模式 | 通常等于 `input_partitions` |
+| `input_partitions` | 前端接收到的后端结果流数量。一个远端节点可能把多个分区合并成一个流，因此它不一定等于分区数量 | 所有模式 | 1~节点数 |
+| `output_partitions` | 该算子输出的流数量 | 所有模式 | - |
 | `query_request_latency` | 等待后端返回查询结果的耗时。非 VERBOSE 模式显示所有后端之和；VERBOSE 模式在集群中按节点拆分显示 | 所有模式 | 毫秒~百毫秒级，受网络和数据量影响 |
 | `table_partitions` | 表分区裁剪结果：`total` 为表分区总数，`scanned` 为实际参与扫描的分区数，`pruned` 为被裁剪的分区数 | 所有模式 | 取决于表分区数 |
 | `elapsed_total` | 各执行分区从首次被 poll 到结束（或提前终止）的墙钟时间之和 | 仅 ANALYZE | 毫秒~秒级 |
@@ -89,12 +76,11 @@ PartitionedScanExec: table=`db`.`device`, input_partitions=2, output_partitions=
 ::: tip
 
 - `elapsed_total` 和 `wait_backend` 是**各分区耗时之和**，不是查询整体的墙钟时间；在并行执行时可能大于实际查询耗时。
-- `PartitionedScanExec` 不再展示 `elapsed_compute`，请使用 `elapsed_total` 和 `wait_backend` 判断前端耗时构成。
 :::
 
 ### 后端性能指标（ScanExec）
 
-`ScanExec` 的指标反映查询后端节点的性能情况。该节点负责扫描单个数据分区中的源数据，因此这些指标主要用于判断 Memtable 扫描、SST 文件扫描以及各类裁剪是否生效。
+`ScanExec` 的指标反映查询后端节点的性能情况。该算子负责扫描一个节点上多个数据分区中的数据，因此这些指标主要用于判断 Memtable 扫描、SST 文件扫描以及各类裁剪是否生效。
 
 输出示例：
 
@@ -122,7 +108,7 @@ ScanExec: filters=[sid = Int32(1)], limit=None, output_ordering=[ts ASC],
 | `ordering_requirements` | 上层要求扫描满足的排序 |
 | `dynamic_filter` | 下推的动态过滤器，格式为 `{expr=[...], generation=...}`；没有时为 `none`。`generation` 表示动态过滤器被更新的代数 |
 | `output_partitions` | 输出分区数 |
-| `batch_size` | 本次扫描使用的 DataFusion batch size |
+| `batch_size` | 本次扫描设定的输出数据 batch size |
 | `schema_bytes` | 输出 schema 的估算内存占用 |
 
 #### 规划与裁剪指标
@@ -192,7 +178,7 @@ hybrid_cache={hit=10, miss=2, cache_served_bytes=1.2 MiB}
 ::: tip
 
 - `object_store` 只统计 Parquet 数据读取路径。规划期预读 Parquet 元数据不计入其中；但如果 Parquet 元数据缓存未开启，运行期读取 footer 会经过对象存储观测层，并计入该指标。
-- 当 Hybrid Cache 开启时，观测层位于缓存之下，因此 `request_count` / `store_served_bytes` 主要反映缓存未命中时向底层对象存储发起的请求。
+- 当 Hybrid Cache 开启时，观测层位于缓存之下，因此 `request_count` / `store_served_bytes` 反映缓存未命中时向底层对象存储发起的请求。
 
 :::
 
@@ -204,8 +190,14 @@ hybrid_cache={hit=10, miss=2, cache_served_bytes=1.2 MiB}
 | --- | --- |
 | `memtable_count` | 参与扫描的 Memtable 数量 |
 | `sst_file_count` | 参与扫描的 SST 文件数量 |
-| `memtables` | Memtable 明细：`[num_rows=, mem_usage=, series_count=, is_delta=]` |
-| `sst_files` | SST 文件明细：`[name=, size=, num_rows=, is_delta=]` |
+| `memtables` | Memtable 明细：`[num_rows=, mem_usage=, series_count=, min_ts=, max_ts=, is_delta=]` |
+| `sst_files` | SST 文件明细：`[name=, size=, num_rows=, row_groups=, min_ts=, max_ts=, is_delta=]` |
+
+其中：
+
+- `min_ts` / `max_ts` 为该数据源自身记录的时间戳范围，显示为原始整数值，单位与表的时间单位一致。
+- `row_groups` 为该 SST 文件包含的 Parquet Row Group 数量。
+- `is_delta` 表示该数据源是否为 delta 数据。
 
 ### 基础指标
 
