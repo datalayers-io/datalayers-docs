@@ -69,9 +69,3 @@ EXPLAIN SELECT /*+ SET_VAR(hybrid_cache=on) */ * FROM t;
 EXPLAIN ANALYZE SELECT * FROM t;
 -- 输出示例：..., hybrid_cache={hit=10, miss=2, cache_served_bytes=1.2 MiB}
 ```
-
-- `hit` / `miss`：Hybrid Cache 命中和未命中的请求次数
-- `cache_served_bytes`：由缓存直接返回的字节数
-
-> **注意**：`hybrid_cache` 状态只取决于文件缓存（`storage.object_store.file_cache`）是否配置。Parquet 元数据缓存是独立开关，其命中情况显示在 `ScanExec` 的 `read_parquet_meta` 指标中。
-
