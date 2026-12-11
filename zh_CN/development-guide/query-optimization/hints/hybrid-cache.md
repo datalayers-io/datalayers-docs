@@ -39,14 +39,39 @@ SELECT /*+ SET_VAR(parallel_degree=4), SET_VAR(hybrid_cache=off) */ * FROM t;
 
 ## 如何验证
 
-使用 `EXPLAIN` 或 `EXPLAIN ANALYZE` 查看物理执行计划，确认 Hybrid Cache 的状态：
+使用 `EXPLAIN` 或 `EXPLAIN ANALYZE` 查看物理执行计划，确认 Hybrid Cache 的状态。缓存状态显示在 `ScanExec` 算子的 `hybrid_cache` 字段中：
 
 ```sql
--- 如果已配置 Hybrid Cache，PartitionScanExec 算子会显示 hybrid_cache=on
+-- 服务端已配置文件缓存，且当前查询使用缓存
 EXPLAIN SELECT * FROM t;
+-- 输出示例：..., hybrid_cache=enabled
 
--- 如果未配置 Hybrid Cache，或通过 hint 禁用了缓存，PartitionScanExec 算子会显示 hybrid_cache=off
+-- 服务端已配置文件缓存，但通过 hint 禁用了缓存
 EXPLAIN SELECT /*+ SET_VAR(hybrid_cache=off) */ * FROM t;
+-- 输出示例：..., hybrid_cache=off
+
+-- 服务端未配置文件缓存，此时 hint 不生效
+EXPLAIN SELECT /*+ SET_VAR(hybrid_cache=on) */ * FROM t;
+-- 输出示例：..., hybrid_cache=disabled
 ```
 
-> **注意**：如果在启动 Datalayers 时未配置 Hybrid Cache（`object_store.file_cache` 和 `object_store.metadata_cache` 均为空），那么无论 Hint 如何设置，输出都会显示 `hybrid_cache=off`。
+`hybrid_cache` 共有三种状态：
+
+| 状态 | 含义 |
+| --- | --- |
+| `disabled` | 服务端未配置文件缓存，Hybrid Cache 不可用 |
+| `off` | 已配置文件缓存，但当前查询通过 Hint 禁用了缓存 |
+| `enabled` | 当前查询使用 Hybrid Cache |
+
+使用 `EXPLAIN ANALYZE` 时，`enabled` 会展开为实际的缓存命中统计：
+
+```sql
+EXPLAIN ANALYZE SELECT * FROM t;
+-- 输出示例：..., hybrid_cache={hit=10, miss=2, cache_served_bytes=1.2 MiB}
+```
+
+- `hit` / `miss`：Hybrid Cache 命中和未命中的请求次数
+- `cache_served_bytes`：由缓存直接返回的字节数
+
+> **注意**：`hybrid_cache` 状态只取决于文件缓存（`storage.object_store.file_cache`）是否配置。Parquet 元数据缓存是独立开关，其命中情况显示在 `ScanExec` 的 `read_parquet_meta` 指标中。
+
