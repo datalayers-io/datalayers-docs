@@ -247,11 +247,6 @@ auto_alter_table = false
 
 # Write-Ahead Log (WAL) settings.
 [ts_engine.wal]
-# The type of the WAL.
-# Currently, only the local WAL is supported.
-# Default: "local".
-type = "local"
-
 # Whether or not to disable writing to WAL and replaying from WAL.
 # Keep this false in production if strong consistency is required.
 # Default: false.
@@ -266,12 +261,6 @@ skip_replay = false
 # Set to an absolute path to place WAL files in a different directory.
 # Default: "wal".
 path = "wal"
-
-# The maximum size of a WAL file.
-# Default: "32MB".
-# Only used when type = "local".
-max_file_size = "64MB"
-
 
 # -----------------------------------------------------------------------------
 # Storage

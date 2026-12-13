@@ -51,11 +51,6 @@ auto_alter_table = true
 
 # The configurations of the Write-Ahead Logging (WAL) component.
 [ts_engine.wal]
-# The type of the WAL.
-# Currently, only the local WAL is supported.
-# Default: "local".
-type = "local"
-
 # 是否关闭 WAL 写入，生产环境建议保持默认值
 # Default: false.
 disable = false
@@ -67,9 +62,4 @@ skip_replay = false
 # The path to store WAL files.
 # Default: "/var/lib/datalayers/wal".
 path = "/var/lib/datalayers/wal"
-
-# The maximum size of a WAL file.
-# Default: "32MB".
-# ** It's only used when the type is `local` **.
-max_file_size = "64MB"
 ```
