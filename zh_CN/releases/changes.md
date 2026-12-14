@@ -4,6 +4,26 @@ description: "Datalayers 版本更新日志（Changelog）：按版本列出新�
 ---
 # 版本更新日志
 
+## 2.4.11
+
+发布日期: 2026-12-14
+
+### 功能增强
+
+- `dldump` 支持按时间窗口导出和导入，便于分批处理数据。
+- 支持表函数 `range` 和 `generate_series`，可用于生成序列数据。
+- 支持对持久化数据进行[加密存储](../security/encryption/data-at-rest-encryption.md)。
+
+### 配置变更
+
+- Memtable 内存预算配置项由 `max_memory_used_size` 更名为 `max_memory_used_ratio`，改为按比例设置单节点 Memtable 可使用的内存上限。
+
+### 性能优化
+
+- 动态调整 memtable write buffer 容量：因容量溢出触发 flush 时，根据已 flush 数据的时间线行数分布调整容量，以适配写入负载。
+- 将同一节点上的多个 Partition 查询合并执行，减少重复查询开销。
+- 文件已完全处于查询指定的时间范围内时，不再向该文件下推时间范围条件，减少不必要的表达式计算。
+
 ## 2.4.10
 
 发布日期: 2026-11-06
