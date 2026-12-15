@@ -92,6 +92,10 @@
         - title_en: Fulltext
           title_cn: 全文检索
           path: development-guide/table-design/fulltext-table-design
+    - title_en: Window Compaction
+      title_cn: 时间窗口 Compaction
+      path: development-guide/window-compaction
+      lang: cn
     - title_en: High-Performance Writing
       title_cn: 高性能写入
       path: development-guide/high-performance-ingestion

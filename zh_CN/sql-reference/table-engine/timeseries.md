@@ -66,11 +66,13 @@ PARTITION BY HASH(column_list) PARTITIONS 2
 | ENCRYPTION_KEY | 指定存储加密的表级数据密钥（DEK），默认不设置，即不启用加密。支持 32 或 64 个十六进制字符，分别表示 16 或 32 字节密钥。只能在建表时设置，不支持通过 ALTER 设置或更换。完整用法与加密范围见[文件加解密](../../security/encryption/data-at-rest-encryption.md)。 |
 | UPDATE_MODE | 写入重复数据时的处理方式，目前支持 `Overwrite`、`Append` 两种模式，缺省值为：`Append`。`Append` 模式拥有更好的性能，目前 `Append` 模式暂不支持更新与删除。 |
 | STORAGE_TYPE | 持久化文件存储类型，standalone 模式下默认为：`LOCAL`。支持：S3、FDB 等对象存储服务 |
-| COMPACT_WINDOW | Compaction 的窗口大小，缺省值为：`1d`，支持单位：d（天），h（小时） |
-| COMPACT_MAX_ACTIVE_FILES | 活跃窗口的可合并 Parquet 文件个数，大于这个值时，会触发活跃窗口 Compaction，缺省值为：`10`，文件级别过大或文件大小过大的不累加到可合并个数 |
-| COMPACT_MAX_FILE_SIZE | 可合并文件的最大尺寸，缺省值为：`300MiB`，支持单位：B、KiB、MiB、GiB、TiB、PiB。此设置表示当待合并文件大小超过阈值时，不再合并该文件。注意该值不是对目标文件的强制大小限制，允许出现合并结果文件大小大于该设置的情况。 |
-| COMPACT_TIME | 非活跃窗口合并的工作时间，缺省值为当前系统设置时区的 `02:00~06:00`。支持 UTC 时区设置形式，如：`UTC,02:00~06:00`；支持多时间窗口设置形式，如：`UTC,02:00~04:00,13:00~15:00`。不允许多个时间窗口重叠，支持跨凌晨时间窗口（如：`23:00~02:00`）。 |
-| COMPACT_MODE | Compaction 支持的模式，缺省值为：`[COMPACT,TTL]`，支持选项：COMPACT,TTL,Delta，可以组合使用。当组合多个选项时，需以'[]'括起来，中间以英文逗号分隔，例如: `[COMPACT,TTL,Delta]`。如需关闭 Compaction，则指定为 Disable |
+| COMPACT_WINDOW | Compaction 的时间窗口大小，缺省值为：`1d`，支持单位：d（天），h（小时），必须大于 0。关闭时间窗口 Compaction 时，用于活跃/非活跃窗口的划分；开启时间窗口 Compaction 后，用于 flush 文件拆分和窗口 Compaction 的窗口划分。 |
+| COMPACT_WINDOW_ORIGIN | 时间窗口对齐的基准时间，使用 RFC3339 格式。可选，默认为 Unix epoch。必须是整点时间（UTC 整小时边界），例如 `2024-01-01T00:00:00Z`、`2024-01-01T00:00:00+08:00`。 |
+| ENABLE_WINDOW_COMPACTION | 是否启用时间窗口 Compaction，缺省值为：`false`。 |
+| COMPACT_MAX_ACTIVE_FILES | 旧 Compaction 路径中活跃窗口的可合并 Parquet 文件个数阈值，缺省值为：`10`。启用时间窗口 Compaction 时该配置被忽略。 |
+| COMPACT_MAX_FILE_SIZE | Compaction 合并和切片的目标文件大小，缺省值为：`300MiB`，支持单位：B、KiB、MiB、GiB、TiB、PiB。注意该值不是对输出文件的强制大小上限。 |
+| COMPACT_TIME | 非活跃/历史窗口合并的工作时间，同样用于时间窗口 Compaction 的定时调度（仅在开启了时间窗口 Compaction 时有效），缺省值为当前系统设置时区的 `02:00~06:00`。支持 UTC 时区设置形式，如：`UTC,02:00~06:00`；支持多时间窗口设置形式，如：`UTC,02:00~04:00,13:00~15:00`。不允许多个时间窗口重叠，支持跨凌晨时间窗口（如：`23:00~02:00`）。 |
+| COMPACT_MODE | Compaction 支持的模式，缺省值为：`[COMPACT,TTL]`，支持 `COMPACT`、`TTL`、`DELTA` 组合或 `DISABLE`。多个模式需以 `[]` 括起来并以英文逗号分隔，例如 `[COMPACT,TTL,DELTA]`。 |
 | ENABLE_LAST_CACHE | 是否缓存点位最新的数据，缺省值为：`false`。启用该功能后，对于查询点位最新值的场景，性能将会有巨大的提升 |
 
 ### 示例1
@@ -106,6 +108,33 @@ CREATE TABLE sensor_info (
 ) 
 PARTITION BY HASH(zone) PARTITIONS 2
 ```
+
+### 示例3
+
+启用时间窗口 Compaction，并按东八区自然日划分窗口。落盘的文件将按照给定的时间窗口进行分桶：
+
+```SQL
+CREATE TABLE sensor_info (
+     ts TIMESTAMP(9) NOT NULL,
+     sn INT64 NOT NULL,
+     speed DOUBLE,
+     temperature REAL,
+     PRIMARY KEY (sn, ts),
+     TIMESTAMP KEY (ts)
+) 
+PARTITION BY HASH(sn) PARTITIONS 6
+ENGINE=TimeSeries
+WITH (
+     ENABLE_WINDOW_COMPACTION=true,
+     COMPACT_WINDOW='1d',
+     COMPACT_WINDOW_ORIGIN='2024-01-01T00:00:00+08:00',
+     COMPACT_MAX_FILE_SIZE='512MiB',
+     COMPACT_TIME='UTC,02:00~06:00',
+     COMPACT_MODE='[COMPACT,TTL]'
+);
+```
+
+详见[时间窗口 Compaction 使用指南](../../development-guide/window-compaction.md)。
 
 ## 修改表
 
