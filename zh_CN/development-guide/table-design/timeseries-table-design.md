@@ -124,6 +124,7 @@ CREATE TABLE `point_table` (
 - `BACKFILL_TIME_WINDOW`：用于定义允许迟到写入的时间范围
 - `MEMTABLE_SIZE`：影响落盘频率与后台合并压力，过小会放大写入抖动
 - `ENABLE_LAST_CACHE`：适合“查最新值”明显多于“查历史明细”的场景
+- `ENABLE_WINDOW_COMPACTION`：控制 flush 和 compaction 时数据是否按照时间窗口进行分桶，适合需要按时间范围高效裁剪文件的场景。默认关闭。参考 [时间窗口 Compaction 使用指南](../window-compaction.md)。
 
 ## PARTITIONS 数量建议
 

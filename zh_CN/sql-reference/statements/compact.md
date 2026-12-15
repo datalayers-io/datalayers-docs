@@ -24,6 +24,10 @@ COMPACT TABLE <table_name> [PARTITION partition_id]
 * 只指定 TO，不指定 FROM 表示压缩从最早有数据开始到 TO 时间之间的所有数据；
 * FROM 和 TO 支持 ISO 8601 时间格式，支持仅指定日期；
 
+## Compaction 策略
+
+Datalayers 的默认 Compaction 策略会优先合并 delta 文件、消除文件间的时间重叠。对于需要时间范围快速裁剪文件的场景，我们建议启用时间窗口 Compaction 策略，这个策略会将文件按照给定的时间窗口进行分桶，有利于加速时序场景的过滤、聚合查询。详情见[时间窗口 Compaction 使用指南](../../development-guide/window-compaction.md)。
+
 ## 示例
 
 ```sql
