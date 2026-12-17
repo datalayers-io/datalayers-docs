@@ -1,6 +1,12 @@
+---
+title: "Join Statement"
+description: "The JOIN statement combines two tables to produce a new table. Depending on the type of JOIN, the result contains columns from both joined tables or only from one of them."
+---
 # Join Statement
 
-JOIN 语句用来连接两个表以生成一个新的表。根据 JOIN 语句的类型，新的表包含被 JOIN 的两个表的列，或仅包含某个表的列。
+## Overview
+
+The JOIN statement combines two tables to produce a new table. Depending on the type of JOIN, the result contains columns from both joined tables or only from one of them.
 
 ## Inner Join
 
@@ -26,7 +32,7 @@ select * from sx1 left join sx2 on sx1.sid = sx2.sid
 select * from sx1 left semi join sx2 on sx1.sid = sx2.sid
 ```
 
-## Left Anti-Semi Join
+## Left Anti Join
 
 ```sql
 select * from sx1 left anti join sx2 on sx1.sid = sx2.sid
@@ -44,7 +50,7 @@ select * from sx1 right join sx2 on sx1.sid = sx2.sid
 select * from sx1 right semi join sx2 on sx1.sid = sx2.sid
 ```
 
-## Right Anti-Semi Join
+## Right Anti Join
 
 ```sql
 select * from sx1 right anti join sx2 on sx1.sid = sx2.sid

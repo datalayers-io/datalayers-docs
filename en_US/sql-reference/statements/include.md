@@ -1,8 +1,12 @@
+---
+title: "INCLUDE Statement"
+description: "Remove the excluded status from a node so that partitions can be assigned to it."
+---
 # INCLUDE Statement
 
-消除被 EXCLUDE 节点的被排除状态，可以分配 partition 到 INCLUDE 的节点上。
+Remove the excluded status from a node so that partitions can be assigned to it.
 
-## 语法
+## Syntax
 
 ### INCLUDE NODE 'node_name'
 
@@ -10,12 +14,12 @@
 INCLUDE NODE '127.0.0.1:8360'
 ```
 
-被排除节点的名字可以通过 ```SHOW CLUSTER``` 指令查询到。
+You can find the name of the excluded node by running `SHOW CLUSTER`.
 
-## 注意事项
+## Notes
 
-* 只允许 INCLUDE 被 EXCLUDE 排除的节点。
+* Only nodes excluded with EXCLUDE can be included.
 
 ::: tip
-仅支持在集群模式下使用。
+This statement is supported only in cluster mode.
 :::

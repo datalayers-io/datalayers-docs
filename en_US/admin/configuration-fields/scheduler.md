@@ -1,42 +1,41 @@
+---
+title: "Scheduler Configuration"
+description: "Configure Datalayers scheduler limits for running and queued jobs, including memtable flush, garbage collection (GC), and SST compaction."
+---
 # Scheduler Configuration
 
-The `scheduler` section manages job scheduling for the Datalayers system, including flush jobs, garbage collection (GC), and cluster compaction tasks. These settings help control how many jobs can run concurrently and how many can queue up when the system is under load.
+`scheduler` manages job scheduling in Datalayers, including memtable flush, garbage collection (GC), and SST compaction. These settings limit the number of jobs that can run concurrently or wait in queues under load.
 
-## Flush Job Configuration
+These settings help manage system jobs such as flush, garbage collection, and compaction for optimal performance while preventing resource overload.
 
-The `flush` job is responsible for writing data from memory to persistent storage. Proper tuning of flush jobs ensures efficient data management, avoiding memory overload or slow performance.
+## Configuration Example
 
-- **`concurrence_limit`**:  
-  Defines the maximum number of flush jobs that can run concurrently. Limiting this ensures that the system doesn't become overloaded with multiple flush operations happening at once.  
-  - **Default**: `3`.
-  - **Example**: `concurrence_limit = 3`.
+```toml
+# The configurations of the scheduler.
+[scheduler]
 
-- **`queue_limit`**:  
-  Specifies the maximum number of pending flush jobs waiting to be executed. This prevents the system from queuing too many jobs, which could lead to performance degradation.  
-  - **Default**: `10000`.
-  - **Example**: `queue_limit = 10000`.
+# The configurations of the flush job.
+[scheduler.flush]
+# The maximum number of running flush jobs at the same time.
+concurrence_limit = 3
+# The maximum number of pending flush jobs at the same time
+queue_limit = 10000
 
-## Garbage Collection (GC) Job Configuration
+[scheduler.gc]
+# The maximum number of running gc jobs at the same time.
+concurrence_limit = 100
+# The maximum number of pending gc jobs at the same time
+queue_limit = 10000
 
-Garbage collection jobs remove unused or stale data, ensuring efficient use of resources.
+[scheduler.compact]
+# The maximum number of pending compact jobs at the same time
+concurrence_limit = 3
 
-- **`concurrence_limit`**:  
-  Defines how many garbage collection jobs can run at the same time. This is typically kept low to avoid impacting system performance during critical operations.  
-  - **Default**: `1`.
-  - **Example**: `concurrence_limit = 1`.
+[scheduler.cluster_compact_inactive]
+# The maximum number of running `cluster compact inactive` jobs at the same time.
+concurrence_limit = 10
 
-- **`queue_limit`**:  
-  Determines how many garbage collection jobs can be queued up at a given time.  
-  - **Default**: `10000`.
-  - **Example**: `queue_limit = 10000`.
-
-## Cluster Compact Inactive Job Configuration
-
-Cluster compaction reorganizes and optimizes the storage of data across the cluster. It helps improve the efficiency of storage and retrieval.
-
-- **`concurrence_limit`**:  
-  Specifies the maximum number of `cluster compact inactive` jobs that can run simultaneously. Compaction is a resource-heavy operation, so it's typically run sparingly to avoid impacting performance.  
-  - **Default**: `1`.
-  - **Example**: `concurrence_limit = 1`.
-
-These configurations ensure that system jobs like flushing, garbage collection, and compaction are well-managed, providing optimal performance while preventing resource overload.
+[scheduler.cluster_compact_active]
+# The maximum number of running `cluster compact active` jobs at the same time.
+concurrence_limit = 10
+```

@@ -1,4 +1,8 @@
-# REFRESH Statement
+---
+title: "REFRESH Statements"
+description: "The REFRESH statement triggers index data refresh and build tasks, including backfilling indexes for historical data."
+---
+# REFRESH Statements
 
 ## Overview
 
@@ -28,3 +32,7 @@ REFRESH INDEX idx_message ON logs LIMIT 1;
 
 REFRESH INDEX idx_message ON logs SYNC;
 ```
+
+## Notes
+
+Bloom indexes do not support refresh.

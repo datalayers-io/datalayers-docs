@@ -1,14 +1,20 @@
+---
+title: "CAST Function"
+description: "Cast functions convert an expression value to the specified type. An error is raised if the conversion is not possible."
+---
 # CAST Function
 
-转换函数用来将表达式的值转换为给定的类型。如果转换不可行，则抛出错误。
+## Overview
 
-## 语法
+Cast functions convert an expression value to the specified type. An error is raised if the conversion is not possible.
+
+## Syntax
 
 ```sql
 CAST(expression AS data_type)
 ```
 
-## 示例
+## Examples
 
 ```sql
 SELECT CAST(value AS FLOAT) FROM t

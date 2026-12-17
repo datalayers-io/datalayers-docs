@@ -1,59 +1,72 @@
+---
+title: "Node Configuration"
+description: "Configure node identity, timeouts, retries, and RPC connections for stable Datalayers cluster communication."
+---
 # Node Configuration
 
-The `node` section configures the behavior and attributes of a node within the Datalayers cluster. The node's configuration ensures proper identification, role assignment, timeouts, connection management, and data storage. Below are the specific configuration items:
+The `node` configuration defines key Datalayers cluster node behavior and attributes, including identity, timeouts, retries, and RPC connection management.
 
-## Node Name
+## Configuration Example
 
-- **`name`**:  
-  Defines the unique identifier for the node in the cluster. This value **must** be unique across the cluster to avoid conflicts.  
-  - **Default**: `"localhost:8366"`.
-  - **Example**: `name = "localhost:8366"`.
+```toml
+[node]
+# The name of the node. It's the unique identifier of the node in the cluster and cannot be repeated.
+# Default: "localhost:8366".
+name = "localhost:8366"
 
-## Role
+# The timeout of connecting to the cluster.
+# Default: "1s".
+connect_timeout = "1s"
 
-- **`role`**:  
-  Specifies the role of the node in the cluster. Possible roles could be `stateless`, `stateful`, or other roles as defined in the system.  
-  - **Default**: `"stateless"`.
-  - **Example**: `role = "stateless"`.
+# The timeout applied each request sent to the cluster.
+# Default: "120s".
+timeout = "120s"
 
-## Connection Timeout
+# The maximum number of retries for internal connection.
+# Default: 1.
+retry_count = 1
 
-- **`connect_timeout`**:  
-  Sets the timeout duration for establishing connections to the cluster.  
-  - **Default**: `"1s"`.
-  - **Example**: `connect_timeout = "1s"`.
+# The provided token for internal communication in cluster mode.
+# Default: "c720790361da729344983bfc44238f24".
+token = "c720790361da729344983bfc44238f24"
 
-## Request Timeout
+# The maximum number of active connections at a time between each RPC endpoints.
+# Default: 20.
+rpc_max_conn = 20
 
-- **`timeout`**:  
-  This value defines the timeout duration applied to each request sent to the cluster. This prevents requests from hanging indefinitely.  
-  - **Default**: `"120s"`.
-  - **Example**: `timeout = "120s"`.
+# The minimum number of active connections at a time between each RPC endpoints.
+# Default: 3.
+rpc_min_conn = 3
 
-## Retry Count
+# The timeout of keep-alive in the cluster, in seconds, minimum 5
+# Default: "30s"
+keepalive_timeout = "30s"
 
-- **`retry_count`**:  
-  Determines the maximum number of retries for establishing internal connections.  
-  - **Default**: `1`.
-  - **Example**: `retry_count = 1`.
 
-## Data Path
+ # The interval of keep-alive in the cluster, in seconds,
+ # Default: "10s"
+keepalive_interval = "10s"
 
-- **`data_path`**:  
-  Specifies the directory where the node stores its data.  
-  - **Default**: `"/var/run/datalayers"`.
-  - **Example**: `data_path = "/var/run/datalayers"`.
+# Whether or not to auto failover when node failure
+# Default: false.
+auto_failover = true
 
-## RPC Connection Limits
+# The maximum duration allowed for node to be offline.
+# If the node is offline longer than this duration and auto_failover is enabled,
+# the node may be failovered automatically.
+# Minimum value: "3m"
+# Default: "10m"
+max_offline_duration = "10m"
+```
 
-- **`rpc_max_conn`**:  
-  Sets the maximum number of active connections allowed between each RPC endpoint at a time. Limiting the number of connections can help manage resource usage.  
-  - **Default**: `20`.
-  - **Example**: `rpc_max_conn = 20`.
+## Settings
 
-- **`rpc_min_conn`**:  
-  Specifies the minimum number of active connections between each RPC endpoint. Maintaining a minimum number of connections ensures that the node is ready to handle requests efficiently.  
-  - **Default**: `3`.
-  - **Example**: `rpc_min_conn = 3`.
-
-These configurations define how each node interacts with the cluster, manages timeouts, and handles RPC connections, ensuring smooth operation in a distributed environment.
+- `name`: Unique node identifier; it must not be duplicated in the cluster.
+- `connect_timeout`: Timeout for connecting to cluster nodes.
+- `timeout`: Timeout for an individual request between nodes.
+- `retry_count`: Maximum retries after internal connection failure.
+- `token`: Shared token for internal communication between nodes in cluster mode.
+- `rpc_max_conn` / `rpc_min_conn`: Maximum and minimum connection pool sizes per RPC target.
+- `keepalive_timeout` / `keepalive_interval`: Node keep-alive timeout and send interval.
+- `auto_failover`: Whether to trigger automatic failover after a node has been offline for an extended period.
+- `max_offline_duration`: Maximum permitted offline duration; applies only when `auto_failover = true`.

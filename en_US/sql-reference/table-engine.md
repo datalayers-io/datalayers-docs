@@ -1,7 +1,13 @@
+---
+title: "Table Engine"
+description: "Datalayers is a distributed multimodal database that provides several storage models, including time-series, key-value, document, and message-queue storage. It uses SQL as its query language and distinguishes storage models through table engines."
+---
 # Table Engine
 
-Datalayers 是一款分布式多模数据库产品，具有时序存储、键值存储、docs存储、消息队列等多种存储模型，并使用 SQL 作为查询语言，并且通过表引擎来区分不同的存储模型。
+## Overview
 
-目前支持的引擎类型如下：
-* TimeSeries: 专为时序场景优化的表引擎。 
-* KV: 为 key-Value 场景优化的表引擎，即将推出。 
+Datalayers is a distributed multimodal database that provides several storage models, including time-series, key-value, document, and message-queue storage. It uses SQL as its query language and distinguishes storage models through table engines.
+
+The following table engines are currently supported:
+* TimeSeries: A table engine optimized for time-series workloads.
+* KV: A table engine optimized for key-value workloads; coming soon.

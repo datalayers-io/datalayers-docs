@@ -1,18 +1,26 @@
-# 流式窗口函数
+---
+title: "Streaming Window Functions"
+description: "Stream processing analyzes and transforms streaming data in real time, for example, through ETL. Analysis often requires partitioning an unbounded stream into bounded windows and aggregating data in each window. Many texts also refer to window calculations over bounded historical data as (generalized) stream processing."
+---
+# Streaming Window Functions
 
-流计算指实时地对流式数据进行分析、transform（例如 ETL）。在分析时，我们通常需要将“没有边界的”流式数据划分为一个个“有边界的”窗口（Window），然后在每个窗口中进行聚合分析。很多书籍将针对“有边界的”历史数据的窗口计算，也称为（广义的）流式计算。
+## Overview
 
-不管是狭义、还是广义的流计算，窗口都是流计算中的核心概念之一。我们给出窗口的一种简洁的定义：窗口是数据的一种划分方式，它决定了某行数据属于哪个窗口，以支持基于窗口的聚合计算。
+Stream processing analyzes and transforms streaming data in real time, for example, through ETL. Analysis often requires partitioning an unbounded stream into bounded windows and aggregating data in each window. Many texts also refer to window calculations over bounded historical data as (generalized) stream processing.
 
-Datalayers 目前支持 5 种窗口：
+Whether in the narrow or broad sense, windows are a core concept in stream processing. A window is a way of partitioning data that determines which window a row belongs to, enabling window-based aggregation.
 
-- 固定时间窗口：又称翻滚窗口（tumbling window），表示在时间轴上以固定步长（固定时间间隔）移动窗口，且该步长总是等于窗口大小，因此窗口总是连续的，相互之间没有缝隙，且互不重叠。
-- 滑动时间窗口：sliding window，又称 rolling window。它与固定窗口相似，只是它允许窗口的移动步长小于、等于、大于窗口大小。因此窗口之间可能有重叠，且可能有缝隙。
-- 会话窗口：根据时间的邻近度来划分窗口。连续的、时间相近的行被划分一个窗口。当遇到一个时间间隙较大的行时，退出当前窗口，进入下一个新窗口。
-- 计数窗口：按固定的行数来划分窗口。例如给定窗口大小 3，则连续的 3 行总是被划分为同一个窗口，且窗口之间一定连续、互不重叠。
-- 状态窗口：根据状态划分窗口。连续的、相同状态的行被划为一个窗口。当状态改变时，退出当前窗口，进入下一个新窗口。
+## Window Types
 
-## 语法
+Datalayers currently supports five types of windows:
+
+- Fixed-time window: Also called a tumbling window. It moves along the time axis in fixed increments equal to the window size, so windows are contiguous and do not overlap.
+- Sliding-time window: Also called a rolling window. Like a fixed window, it moves along the time axis, but its step can be smaller than, equal to, or larger than the window size. Windows may therefore overlap or have gaps.
+- Session window: Partitions data based on temporal proximity. Consecutive rows close in time belong to one window. A row separated by a large time gap ends the current window and starts a new one.
+- Count window: Partitions data by a fixed number of rows. For example, with a window size of 3, each set of three consecutive rows belongs to the same window, and windows are contiguous and non-overlapping.
+- State window: Partitions data by state. Consecutive rows with the same state belong to one window. A state change ends the current window and starts a new one.
+
+## Syntax
 
 ```sql
 SELECT <select_expr>
@@ -27,75 +35,75 @@ window_expr:
   - state_window([<timestamp_col>, ] <expr>)
 ```
 
-在使用流式窗口函数时，我们有如下限制：
+The following restrictions apply to streaming window functions:
 
-- 一个 SELECT 语句中，只能出现最多一个窗口函数。
-- 窗口函数只能作为 GROUP BY 的列。
-- GROUP BY 语句中可以同时包含窗口函数和其他合法的表达式。
+- A SELECT statement can contain at most one window function.
+- A window function can only be used as a GROUP BY column.
+- A GROUP BY clause can include both a window function and other valid expressions.
 
-## 示例
+## Examples
 
-固定时间窗口：
+Fixed-time window:
 
 ```sql
--- 按 1 分钟为间隔划分固定时间窗口
+-- Divide data into fixed-time windows with a 1-minute interval
 SELECT sum(value) FROM t GROUP BY tumble_window(ts, interval 1 minute)
 ```
 
-滑动时间窗口：
+Sliding-time window:
 
 ```sql
--- 将窗口宽度设为 1 小时，以 15 分钟为间隔滑动窗口
+-- Use a 1-hour window width and slide the window in 15-minute increments
 SELECT sum(value) FROM t GROUP BY slide_window(ts, interval 1 hour, interval 15 minute)
 ```
 
-会话窗口：
+Session window:
 
 ```sql
--- 将会话不间断的最大间隔设为 10 minute，超过 10 minute 的连续两个事件被划分为不同的会话，反之则划分为同一个会话
+-- Set the maximum gap within a session to 10 minutes. Consecutive events more than 10 minutes apart belong to different sessions; otherwise, they belong to the same session.
 SELECT sum(value) FROM t GROUP BY session_window(ts, interval 10 minute)
 ```
 
-计数窗口：
+Count window:
 
 ```sql
--- 将连续的 4 个事件划分到同一个计数窗口
+-- Group each set of four consecutive events into one count window
 SELECT sum(value) FROM t GROUP BY count_window(4)
 
--- 首先对数据按 ts 列进行升序排序，然后将连续的 4 个事件划分到同一个计数窗口
+-- Sort the data by ts in ascending order, then group each set of four consecutive events into one count window
 SELECT sum(value) FROM t GROUP BY count_window(ts, 4)
 ```
 
-状态窗口：
+State window:
 
 ```sql
--- flag 值相同的、连续的事件，被划分到同一个状态窗口
+-- Group consecutive events with the same flag value into one state window
 SELECT sum(value) FROM t GROUP BY state_window(flag)
 
--- 满足 `flag > 0` 条件的、连续的事件，被划分到同一个状态窗口
+-- Group consecutive events that satisfy `flag > 0` into one state window
 SELECT sum(value) FROM t GROUP BY state_window(flag > 0)
 
--- CASE 结果相同的、连续的事件，被划分到同一个状态窗口
+-- Group consecutive events with the same CASE result into one state window
 SELECT sum(value) FROM t GROUP BY state_window(case when flag > 0 then 1 else 0 end)
 
--- 首先对数据按 ts 列进行升序排序，然后将 flag 值相同的、连续的事件划分到同一个状态窗口
+-- Sort the data by ts in ascending order, then group consecutive events with the same flag value into one state window
 SELECT sum(value) FROM t GROUP BY state_window(ts, flag)
 ```
 
-## 输出窗口的元信息
+## Output Window Metadata
 
-有些时候，我们不仅需要获取每个窗口的聚合计算结果，还需要输出每个窗口的元信息：窗口起始时间戳（window start）、窗口结束时间戳（window end）、窗口持续时间（window duration）。为此，Datalayers 提供了一些聚合函数来打印这些元信息：
+Sometimes you need to return not only each window's aggregation result but also its metadata: the window start timestamp, end timestamp, and duration. Datalayers provides aggregate functions to output this metadata:
 
-- `window_start`：输出窗口内第一个事件的时间戳。
-- `window_end`：输出窗口内最后一个事件的时间戳。
-- `window_duration`：输出窗口内从第一个事件到最后一个事件的时间跨度。
+- `window_start`: Outputs the timestamp of the first event in the window.
+- `window_end`: Outputs the timestamp of the last event in the window.
+- `window_duration`: Outputs the elapsed time between the first and last events in the window.
 
-在使用这些聚合函数时，我们有如下限制：
+The following restrictions apply to these aggregate functions:
 
-- 当且仅当窗口是根据时间戳列进行划分时，才能使用这些函数打印窗口元信息。
-- 这些聚合函数中指定的时间戳列必须与用于窗口划分的时间戳列一致。
+- These functions can output window metadata only when the window is partitioned using a timestamp column.
+- The timestamp column specified in these aggregate functions must be the same as the one used to partition the window.
 
-示例：
+Example:
 
 ```sql
 SELECT window_start(ts), window_end(ts), window_duration(ts), sum(value)

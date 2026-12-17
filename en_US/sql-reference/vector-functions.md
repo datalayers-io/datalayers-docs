@@ -1,152 +1,165 @@
-# 向量函数
+---
+title: "Vector Functions"
+description: "Datalayers vector functions support vector distance calculations, vector mathematics, and vector normalization."
+---
+# Vector Functions
 
-Datalayers 现在提供向量距离函数、向量数学计算函数。更多向量函数正在开发中。
+## Overview
 
-## 向量距离函数
+Datalayers provides vector distance and vector mathematical functions. More vector functions are under development.
 
-向量距离函数用于计算两个相同维度的向量之间的距离。目前提供以下向量距离函数：
+## Vector Distance Functions
 
-- `l2_distance`：L2 距离函数。
-- `cosine_distance`：余弦距离函数。
-- `dot_distance`：负内积距离函数。
+Vector distance functions calculate the distance between two vectors with the same number of dimensions. The following functions are available:
 
-### L2 距离函数
+- `l2_distance`: L2 distance.
+- `cosine_distance`: Cosine distance.
+- `dot_distance`: Negative inner product distance.
 
-L2 距离，又称欧式距离，其计算公式为：
+### L2 Distance
+
+L2 distance, also called Euclidean distance, is calculated as follows:
 
 $$
 \text{l2\_distance}(\mathbf{x}, \mathbf{y}) = \sqrt{\sum_{i=1}^n (x_i - y_i)^2}
 $$
 
-语法：
+Syntax:
 
 ```sql
 l2_distance(x, y)
 ```
 
-示例：
+Examples:
 
 ```sql
-# 计算两个向量之间的 L2 距离
+-- Calculate the L2 distance between two vectors.
 SELECT l2_distance([1.0, 1.0, 1.0], [1.0, 1.0, 2.5]);
 
-# 计算向量列 `embed` 与目标向量之间的 L2 距离
+-- Calculate the L2 distance between the vector column `embed` and a target vector.
 SELECT l2_distance(embed, [1.0, 2.0, 3.0]) FROM t;
 
-# 根据向量列 `embed` 与目标向量之间的 L2 距离，对数据进行排序，并输出距离最近的一行数据
+-- Sort by the L2 distance between `embed` and a target vector and return the nearest row.
 SELECT * FROM t ORDER BY l2_distance(embed, [1.0, 2.0, 3.0]) LIMIT 1;
 ```
 
-### 余弦距离函数
+### Cosine Distance
 
-计算公式为：
+Cosine distance is commonly used when vector magnitude should not affect the result.
+
+It is calculated as follows:
 
 $$
 \text{cosine\_distance}(\mathbf{x}, \mathbf{y}) = 1 - \frac{\mathbf{x} \cdot \mathbf{y}}{\|\mathbf{x}\|_2 \cdot \|\mathbf{y}\|_2} = 1 - \frac{\sum_{i=1}^n x_i y_i}{\sqrt{\sum_{i=1}^n x_i^2} \cdot \sqrt{\sum_{i=1}^n y_i^2}}
 $$
 
-语法：
+Following the convention used in vector search, Datalayers subtracts cosine similarity from `1` to normalize the value from `[-1, 1]` to `[0, 2]`. A smaller cosine distance therefore indicates greater vector similarity.
+
+Syntax:
 
 ```sql
 cosine_distance(x, y)
 ```
 
-示例：参考 L2 距离函数的示例。
+Example: See the examples for [L2 distance](#l2-distance).
 
-### 负内积距离函数
+### Negative Inner Product Distance
 
-向量的内积（Dot Product，又称 Inner Product），定义为两个向量逐个元素的乘积之和。负内积，则为内积的负。之所以使用负内积，
-是因为我们希望使得所有向量距离函数，均满足距离越小、向量相似度越大的关系。
+The inner product (also called the dot product) of two vectors is the sum of the products of their corresponding elements. The negative inner product is obtained by subtracting the inner product from `1`.
 
-计算公式为：
+It is calculated as follows:
 
 $$
-\text{dot\_distance}(\mathbf{x}, \mathbf{y}) = -\mathbf{x} \cdot \mathbf{y} = -\sum_{i=1}^n x_i y_i
+\text{dot\_distance}(\mathbf{x}, \mathbf{y}) = 1 - \mathbf{x} \cdot \mathbf{y} = 1 - \sum_{i=1}^n x_i y_i
 $$
 
-语法：
+For normalized input vectors, the negative inner product distance equals the normalized cosine distance, so a smaller distance indicates greater vector similarity.
+For unnormalized input vectors, the negative inner product distance is affected by vector magnitude, and a larger distance indicates greater vector similarity.
+For better performance, use the negative inner product distance only with normalized vectors.
+
+Syntax:
 
 ```sql
-l2_distance(x, y)
+dot_distance(x, y)
 ```
 
-示例：参考 L2 距离函数的示例。
+Example: See the examples for [L2 distance](#l2-distance).
 
-## 向量数学计算函数
+## Vector Mathematical Functions
 
-向量数学计算函数用于向量的一些数学性质。目前提供以下函数：
+Vector mathematical functions calculate mathematical properties of vectors. The following functions are available:
 
-- `dim`：维度函数，求解一个向量的维度，即向量中元素的数量。
-- `l2_norm`：L2 模函数，求解一个向量的 L2 模（或称 L2 范数）。
-- `l2_normalize`：L2 归一化函数，使用 L2 模对向量执行归一化。
+- `dim`: Returns a vector's dimension, or number of elements.
+- `l2_norm`: Returns a vector's L2 norm.
+- `l2_normalize`: Normalizes a vector using its L2 norm.
 
-### 维度函数
+### Dimension
 
-语法：
+Syntax:
 
 ```sql
 dim(x)
 ```
 
-示例：
+Examples:
 
 ```sql
-# 计算一个向量的维度，输出应为 3
+-- Calculate a vector's dimension. The result is 3.
 SELECT dim([1.0, 2.0, 3.0]);
 
-# 计算一个向量列中每个向量的维度
+-- Calculate the dimension of each vector in a vector column.
 SELECT dim(embed) FROM t;
 ```
 
-### L2 模函数
+### L2 Norm
 
-L2 模函数通常用于执行向量归一化，即将一个向量转换为模为 1 的单位向量，便于后续执行向量计算。一个向量的 L2 模的计算公式为：
+The L2 norm is commonly used to normalize a vector by converting it to a unit vector with magnitude 1, which is useful for subsequent vector calculations. The L2 norm of a vector is calculated as follows:
 
 $$
 \text{l2\_norm}(\mathbf{x}) = \|\mathbf{x}\|_2 = \sqrt{\sum_{i=1}^n x_i^2}
 $$
 
-语法：
+Syntax:
 
 ```sql
 l2_norm(x)
 ```
 
-示例：
+Examples:
 
 ```sql
-# 计算一个向量的 L2 模
+-- Calculate the L2 norm of a vector.
 SELECT l2_norm([1.0, 2.0, 3.0]);
 
-# 计算一个向量列中每个向量的 L2 模
+-- Calculate the L2 norm of each vector in a vector column.
 SELECT l2_norm(embed) FROM t;
 ```
 
-### L2 归一化函数
+### L2 Normalization
 
-该函数使用 L2 模将向量转换为标准向量，即模长为 1 的单位向量。使用 L2 模的向量归一化公式为：
+This function uses the L2 norm to convert a vector to a unit vector with a magnitude of 1. The formula for L2 normalization is:
 
 $$
 \text{normalized\_vector} = \frac{\mathbf{x}}{\|\mathbf{x}\|_2} = \left[ \frac{x_1}{\sqrt{\sum x_i^2}}, \frac{x_2}{\sqrt{\sum x_i^2}}, ..., \frac{x_n}{\sqrt{\sum x_i^2}} \right]
 $$
 
-语法：
+Syntax:
 
 ```sql
 l2_normalize(x)
 ```
 
-示例：
+Examples:
 
 ```sql
-# 对一个向量执行归一化
+-- Normalize a vector.
 SELECT l2_normalize([1.0, 2.0, 3.0]);
 
-# 对一个向量列中的每个向量执行归一化
+-- Normalize each vector in a vector column.
 SELECT l2_normalize(embed) FROM t;
 ```
 
-## 注意事项
+## Notes
 
-- 向量函数只能作用与向量字面量或者向量类型的列。其中包含整型元素或浮点型元素的列表，都被视为合法的向量字面量。例如 `[1, 2, 3]` 与 `[1.0, 2.0, 3.0]` 等均合法。
-- 向量距离函数要求参与计算的两个参数（向量字面量或向量列）的维度相等。
+- Vector functions can only operate on vector literals or columns of vector type. Lists containing integer or floating-point elements are valid vector literals. For example, `[1, 2, 3]` and `[1.0, 2.0, 3.0]` are both valid.
+- The two arguments to a vector distance function (vector literals or vector columns) must have the same number of dimensions.

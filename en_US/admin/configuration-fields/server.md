@@ -1,74 +1,131 @@
-# Server
+---
+title: "Server Configuration"
+description: "Configure Datalayers service startup mode, FlightSQL, HTTP, PostgreSQL, Redis and Prometheus listeners, session timeouts, time zones, and TLS certificates."
+---
+# Server Configuration
 
-The `server` section contains configuration settings for starting and managing the Datalayers server. These options define how the server operates, including its mode (standalone or cluster), communication endpoints, and authentication settings.
+The `server` section configures the startup and management of Datalayers service listeners.
 
-## Configure Server Mode
+## Configuration Example
 
-- **`standalone`**:  
-  Determines whether the server operates in standalone or cluster mode.  
-  - `true`: Server runs in standalone mode, not part of a distributed system.  
-  - `false`: Server runs in cluster mode, participating in a distributed environment.
-  - **Default**: `false`.
+```toml
+# Datalayers server configuration.
+[server]
+# Startup mode.
+# - true: standalone mode.
+# - false: cluster mode.
+# Default: false.
+standalone = false
 
-## Configure Communication Endpoints
+# Server timezone.
+# Default: "UTC".
+# timezone = "Asia/Shanghai"
 
-These settings define the communication ports for different protocols used by the Datalayers server.
+# Arrow Flight SQL endpoint.
+[server.flightsql]
+# Clients use this endpoint to connect through the Arrow Flight SQL protocol.
+# Default: "0.0.0.0:8360".
+addr = "0.0.0.0:8360"
 
-- **`addr`**:  
-  Specifies the Arrow FlightSql endpoint of the server. Clients connect to this endpoint for communicating through the Arrow FlightSql protocol.  
-  - **Default**: `"0.0.0.0:8360"`.
-  
-- **`http`**:  
-  Specifies the HTTP endpoint of the server.  
-  - **Default**: `"0.0.0.0:8361"`.
+# HTTP endpoint.
+[server.http]
+# Default: "0.0.0.0:8361".
+addr = "0.0.0.0:8361"
 
-- **`redis`**:  
-  Specifies the Redis Service endpoint, which is only available in cluster mode.  
-  - **Default**: `"0.0.0.0:6379"`.  
-  - Note: This option is commented out, so it is disabled by default. Uncomment it to enable.
+# Optional MCP (Model Context Protocol) settings.
+# [server.http.mcp]
+# Whether to enable auth middleware for MCP endpoints.
+# Default: false.
+# enable_auth = false
 
-## Session Management
+# Whether to enable stateful mode.
+# Default: false.
+# stateful_mode = true
 
-- **`session_timeout`**:  
-  Determines how long a session can be inactive before timing out.  
-  - **Default**: `"10s"` (10 seconds of inactivity).
+# Optional Postgres sql settings.
+# [server.postgres]
+# Default: "0.0.0.0:5432".
+# addr = "0.0.0.0:5432"
 
-## Configure Timezone
+# Unix domain socket endpoint.
+[server.uds]
+# Relative paths are resolved against `base_dir`.
+# Default: "run/datalayers.sock".
+# path = "run/datalayers.sock"
 
-- **`timezone`**:  
-  Defines the timezone the server operates in. If this is not provided, the server will use the local machine's timezone.  
-  - **Default**: `"Asia/Shanghai"`.
+# Optional Redis service settings.
+# [server.redis]
+# Supported only in cluster mode.
+# Default: "0.0.0.0:6379".
+# addr = "0.0.0.0:6379"
 
-## TLS (Transport Layer Security)
+# Username.
+# Required when Redis service is enabled.
+# username = "admin"
 
-The `server.tls` section provides options for configuring TLS to secure communication with the server.
+# Password.
+# Required when Redis service is enabled.
+# password = "public"
 
-- **`key`**:  
-  Path to the private key file for TLS-encrypted services (used for both HTTPS and FlightSql).  
-  - Example: `"/etc/datalayers/certs/server.key"`.  
-  - **Default**: Not provided by default (must be configured by the user).
+# Optional Prometheus server settings.
+# [server.prometheus]
+# Prometheus endpoint.
+# Default: "0.0.0.0:9090".
+# addr = "0.0.0.0:9090"
 
-- **`cert`**:  
-  Path to the certificate file for TLS-encrypted services.  
-  - Example: `"/etc/datalayers/certs/server.crt"`.  
-  - **Default**: Not provided by default (must be configured by the user).
+# The default memtable size for auto-created metric tables.
+# memtable_size = "5MB"
 
-## Authentication
+# The default TTL for auto-created metric tables.
+# ttl = "365d"
 
-The `server.auth` section is used to configure user authentication for accessing the Datalayers server.
+# Optional TLS certificate settings.
+# [server.tls]
+# Key file for TLS-enabled services, including HTTPS、PostgreSQL and Flight SQL.
+# key = "/etc/datalayers/certs/server.key"
+# Certificate file for TLS-enabled services, including HTTPS、PostgreSQL and Flight SQL.
+# cert = "/etc/datalayers/certs/server.crt"
 
-- **`username`**:  
-  Username for logging into the Datalayers server.  
-  - **Default**: `"admin"`.
+# Authentication and authorization.
+[server.auth]
+# Authentication mode.
+# static: authenticate only with the configured built-in username and password.
+# rbac: authenticate only with RBAC-managed users.
+# chain: try static authentication first, then fall back to RBAC if static authentication fails.
+# Valid values: "static", "rbac", "chain".
+# Default: "static".
+type = "static"
 
-- **`password`**:  
-  Password for logging into the Datalayers server.  
-  - **Default**: `"public"`.
+# The username used by static authentication.
+# Used by: static, and the static branch of chain.
+# Required when auth.type is "static" or "chain".
+username = "admin"
 
-- **`token`**:  
-  A predefined token for authentication, used as an alternative method.  
-  - **Default**: `"c720790361da729344983bfc44238f24"`.
+# The password used by static authentication.
+# Used by: static, and the static branch of chain.
+# Required when auth.type is "static" or "chain".
+password = "public"
 
-- **`jwt_secret`**:  
-  A secret key used for generating and validating JSON Web Tokens (JWT) for authentication.  
-  - **Default**: `"871b3c2d706d875e9c6389fb2457d957"`.
+# The JSON Web Token secret shared by all auth modes.
+# Required for all auth modes.
+jwt_secret = "871b3c2d706d875e9c6389fb2457d957"
+
+# Password strength requirements.
+# weak: no requirements, simple password.
+# moderate: at least 8 characters, including at least three types of the following:
+#   uppercase letters, lowercase letters, digits, and special characters.
+# strong: at least 14 characters, including all types of the following:
+#   uppercase letters, lowercase letters, digits, and special characters.
+# Default: "weak"
+# password_strength = "weak"
+
+# Password protection against brute-force attacks.
+# Format: "a/b/c", where:
+# account is locked for "b" minutes after "a" failed password attempts,
+# and then extended by another "c" minutes after each later failed attempt.
+# The maximum values of a, b, and c are 10, 120, and 120 respectively.
+# Values above those limits are clamped to 3/5/5.
+# 0/-/- means no lockout.
+# Default: "0/0/0".
+# password_lockout = "0/0/0"
+```

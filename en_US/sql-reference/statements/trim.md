@@ -1,11 +1,22 @@
-# TRIM Statements
+---
+title: "TRIM Data Cleanup Statements"
+description: "The TRIM statement immediately triggers garbage-data cleanup in Datalayers time-series and log engines."
+---
+# TRIM Data Cleanup Statements
 
-用于指示数据库立即开始清理垃圾数据，例如过期的数据、被 drop 的 table 尚未清理的数据等。
+## Overview
 
-## TRIM DATABASE
+The TRIM statement is a data-management command for Datalayers time-series and log engines. It **immediately triggers** database garbage-data cleanup and can quickly reclaim storage space.
+
+## Syntax
 
 ```sql
-TRIM DATABASE test
+TRIM DATABASE db_name
 ```
 
-指示数据库立即开始清理 `test` 数据库的垃圾数据。注意，trim 操作并不是阻塞的，当 `TRIM DATABASE test` 命令执行后，数据库会立即在后台创建任务来执行清理工作。
+Instruct the database to immediately start cleaning up garbage data in the `test` database.
+
+## Notes
+
+- TRIM is non-blocking. After `TRIM DATABASE test` runs, the database immediately creates a background task to perform cleanup.
+- The background process also performs cleanup if TRIM is not run. This statement makes cleanup happen more promptly.

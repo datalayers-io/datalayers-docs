@@ -1,11 +1,17 @@
+---
+title: "USE Statement"
+description: "Sets the database for the current session. This statement is currently supported only in the `dlsql` command-line tool. For information about `dlsql`, see [Datalayers CLI](../../admin/datalayers-cli.md#datalayers-cli)."
+---
 # USE Statement
 
-设置当前会话的数据库，目前仅支持在命令行工具 `dlsql` 下使用。 关于 dlsql 工具使用，请查看[命令行工具](../../admin/datalayers-cli.md#datalayers-cli)章节。
+## Overview
 
-## 语法
+Sets the database for the current session. This statement is currently supported only in the `dlsql` command-line tool. For information about `dlsql`, see [Datalayers CLI](../../admin/datalayers-cli.md#datalayers-cli).
+
+## Syntax
 
 ```SQL
 use database
 ```
 
-**注**: 使用HTTP协议时不能进行此查询，因为没有会话的概念。
+**Note**: This statement is not available over HTTP because HTTP does not have the concept of a session.

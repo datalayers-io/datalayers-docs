@@ -1,28 +1,34 @@
+---
+title: "WHERE"
+description: "In SQL, the `WHERE` clause filters records so that only those meeting specified conditions are selected or included in the result set. It is useful for restricting which rows a query returns, improving query efficiency and accuracy."
+---
 # WHERE
 
-`WHERE` 子句在 SQL 中用于过滤记录，确保满足特定条件的记录被选中或包含在结果集中。它在执行数据库查询时非常有用，可以用来限制哪些行应该被包括在查询结果中，从而提高查询效率和准确性。
+## Overview
 
-`WHERE` 子句可以与比较运算符（如 `=`, `<>`, `>`, `<`, `>=`, `<=`）、逻辑运算符（如 `AND`, `OR`, `NOT`）以及其他函数（如 `BETWEEN`, `IN`, `LIKE`, `IS NULL`）一起使用，以构建复杂的条件表达式。
+In SQL, the `WHERE` clause filters records so that only those meeting specified conditions are selected or included in the result set. It is useful for restricting which rows a query returns, improving query efficiency and accuracy.
 
-## 语法
+The `WHERE` clause can be used with comparison operators (such as `=`, `<>`, `>`, `<`, `>=`, and `<=`), logical operators (such as `AND`, `OR`, and `NOT`), and other operators or functions (such as `BETWEEN`, `IN`, `LIKE`, and `IS NULL`) to build complex condition expressions.
+
+## Syntax
 ```sql
 SELECT column1, column2, ...
 FROM table_name
 WHERE condition;
 ```
 
-**示例**
+**Examples**
 
 ```sql
--- 选择 `employees` 表中 `last_name` 为 'doe' 的所有记录
+-- Select all records from employees where last_name is 'doe'
 SELECT * FROM employees
 WHERE last_name = 'doe';
 
--- 选择 `employees` 表中 `salary` 大于 50000 且 `department` 为 'IT' 的所有记录
+-- Select all records from employees where salary is greater than 50000 and department is 'IT'
 SELECT * FROM employees
 WHERE salary > 50000 AND department = 'IT';
 
--- 选择 `employees` 表中 `ts` 在 2020-01-01 至 2020-12-31 之间的所有记录
+-- Select all records from employees where ts is between 2020-01-01 and 2020-12-31
 SELECT * FROM employees
 WHERE ts BETWEEN '2020-01-01' AND '2020-12-31';
 

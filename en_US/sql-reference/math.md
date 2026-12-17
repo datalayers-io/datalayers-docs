@@ -1,54 +1,60 @@
+---
+title: "Math Functions"
+description: "Math functions perform calculations and operations on numeric values."
+---
 # Math Functions
 
-数学函数用于对数值进行计算和处理。
+## Overview
 
-## 函数列表
+Math functions perform calculations and operations on numeric values.
+
+## Function List
 
 |  Function            | Input Type                        |  Return Type                                                                            |      Description                                           |
 |  -----------------   |------------------------------------     |------------------------------------------------------------------------------           |------------------------------------------------------------|
-| abs(expression)      | 数值类型 | 输入类型 | 返回绝对值，例如：abs(-17.4) = 17.4 |
-| acos(expression)     | 数值类型 | DOUBLE | 反余弦函数 |
-| acosh(expression)    | 数值类型 | DOUBLE | 双曲余弦或反双曲余弦函数 |
-| asin(expression)     | 数值类型 | DOUBLE | 反正弦函数 |
-| asinh(expression)    | 数值类型 | DOUBLE | 双曲正弦或反正弦函数 |
-| atan(expression)     | 数值类型 | DOUBLE | 反正切函数 |
-| atahh(expression)    | 数值类型 | DOUBLE | 双曲正切或反正切函数 |
-| atan2(expression\_y, expression\_x) | 数值类型 | DOUBLE | 反正切函数，expression\_y 是要操作的第一个数值表达式，expression\_x 是要操作的第二个数值表达式 |
-| cbrt(expression)     | 数值类型 | DOUBLE | 返回立方根 |
-| ceil(expression)     | 数值类型 | DOUBLE |  将数字向上舍入，例如：ceil(17.4) = 18 |
-| cos(expression)      | 数值类型 | DOUBLE | 余弦函数 |
-| cosh(expression)     | 数值类型 | DOUBLE | 双曲余弦函数 |
-| degrees(expression)  | 数值类型 | DOUBLE | 弧度转换成度数 |
-| exp(expression)      | 数值类型 | DOUBLE | 计算e的expression次 |
-| factorial(expression)| 数值类型 | DOUBLE | 阶乘函数 |
-| floor(expression)    | 数值类型 | DOUBLE | 将数字向下舍入，例如：floor(17.4) = 17 |
-| gcd(expression\_x, expression\_y) | 数值类型 | DOUBLE | 最大公约数函数，如果两个输入都为0，则返回0 |
-| isnan(expression)    | 数值类型 | BOOL | 判断数值是否为 +NaN 或 -NaN |
-| iszero(expression)   | 数值类型 | BOOL | 判断数值是否为 +0.0 或 -0.0 |
-| lcm(expression\_x, expression\_y) | 数值类型 | DOUBLE | 最小公倍数函数，如果任一个输入为0，则返回0 |
-| ln(expression)       | 数值类型 | DOUBLE | 自然对数函数 |
-| log(base, expression)| 数值类型 | DOUBLE | 计算以 base 为底的对数 |
-| log(expression)      | 数值类型 | DOUBLE | 计算以 10 为底的对数 |
-| log10(expression)    | 数值类型 | DOUBLE | 计算以 10 为底的对数 |
-| log2(expression)     | 数值类型 | DOUBLE | 计算以 2 为底的对数 |
-| nanvl(expression\_x, expression\_y) | 数值类型 | 输入类型 | 如果第一个参数不是 NaN 则返回第一个参数，否则返回第二个参数 |
-| pi()                 | - | DOUBLE | 返回 π 的近似值 |
-| power(base, exponent) | 数值类型 | DOUBLE | 计算 base 的 exponent 次幂 |
-| pow(base, exponent)  | 数值类型 | DOUBLE | 计算 base 的 exponent 次幂 |
-| radians(expression)  | 数值类型 | DOUBLE | 度数转换成弧度 |
-| random()             | - | DOUBLE | 返回 [0,1) 范围内的随机浮点数 |
-| round(v expression, s INT) | 数值类型 | DOUBLE | 四舍五入到小数点后 s 位，s 可选默认为 0 |
-| signum(expression)   | 数值类型 | INT | 返回数值的符号，负数返回 -1，零和正数返回 1 |
-| sin(expression)      | 数值类型 | DOUBLE | 正弦函数 |
-| sinh(expression)     | 数值类型 | DOUBLE | 双曲正弦函数 |
-| sqrt(expression)     | 数值类型 | DOUBLE | 返回平方根 |
-| tan(expression)      | 数值类型 | DOUBLE | 正切函数 |
-| tanh(expression)     | 数值类型 | DOUBLE | 双曲正切函数 |
-| trunc(v expression, s INT) | 数值类型 | DOUBLE | 截断数字到小数点后 s 位，s 可选默认为 0 截断为整数 |
+| abs(expression)      | Numeric types | Input type | Returns the absolute value; for example, `abs(-17.4) = 17.4`. |
+| acos(expression)     | Numeric types | DOUBLE | Inverse cosine. |
+| acosh(expression)    | Numeric types | DOUBLE | Hyperbolic cosine or inverse hyperbolic cosine. |
+| asin(expression)     | Numeric types | DOUBLE | Inverse sine. |
+| asinh(expression)    | Numeric types | DOUBLE | Hyperbolic sine or inverse hyperbolic sine. |
+| atan(expression)     | Numeric types | DOUBLE | Inverse tangent. |
+| atahh(expression)    | Numeric types | DOUBLE | Hyperbolic tangent or inverse tangent. |
+| atan2(expression\_y, expression\_x) | Numeric types | DOUBLE | Inverse tangent. `expression\_y` is the first numeric expression and `expression\_x` is the second. |
+| cbrt(expression)     | Numeric types | DOUBLE | Returns the cube root. |
+| ceil(expression)     | Numeric types | DOUBLE | Rounds a number up; for example, `ceil(17.4) = 18`. |
+| cos(expression)      | Numeric types | DOUBLE | Cosine. |
+| cosh(expression)     | Numeric types | DOUBLE | Hyperbolic cosine. |
+| degrees(expression)  | Numeric types | DOUBLE | Converts radians to degrees. |
+| exp(expression)      | Numeric types | DOUBLE | Calculates e raised to `expression`. |
+| factorial(expression)| Numeric types | DOUBLE | Factorial. |
+| floor(expression)    | Numeric types | DOUBLE | Rounds a number down; for example, `floor(17.4) = 17`. |
+| gcd(expression\_x, expression\_y) | Numeric types | DOUBLE | Greatest common divisor. Returns 0 if both inputs are 0. |
+| isnan(expression)    | Numeric types | BOOL | Checks whether a value is +NaN or -NaN. |
+| iszero(expression)   | Numeric types | BOOL | Checks whether a value is +0.0 or -0.0. |
+| lcm(expression\_x, expression\_y) | Numeric types | DOUBLE | Least common multiple. Returns 0 if either input is 0. |
+| ln(expression)       | Numeric types | DOUBLE | Natural logarithm. |
+| log(base, expression)| Numeric types | DOUBLE | Calculates the logarithm of `expression` to the specified `base`. |
+| log(expression)      | Numeric types | DOUBLE | Calculates the base-10 logarithm. |
+| log10(expression)    | Numeric types | DOUBLE | Calculates the base-10 logarithm. |
+| log2(expression)     | Numeric types | DOUBLE | Calculates the base-2 logarithm. |
+| nanvl(expression\_x, expression\_y) | Numeric types | Input type | Returns the first argument if it is not NaN; otherwise, returns the second argument. |
+| pi()                 | - | DOUBLE | Returns an approximation of π. |
+| power(base, exponent) | Numeric types | DOUBLE | Calculates `base` raised to `exponent`. |
+| pow(base, exponent)  | Numeric types | DOUBLE | Calculates `base` raised to `exponent`. |
+| radians(expression)  | Numeric types | DOUBLE | Converts degrees to radians. |
+| random()             | - | DOUBLE | Returns a random floating-point number in the range [0, 1). |
+| round(v expression, s INT) | Numeric types | DOUBLE | Rounds to `s` decimal places. `s` is optional and defaults to 0. |
+| signum(expression)   | Numeric types | INT | Returns the sign of a value: -1 for negative values, and 1 for zero or positive values. |
+| sin(expression)      | Numeric types | DOUBLE | Sine. |
+| sinh(expression)     | Numeric types | DOUBLE | Hyperbolic sine. |
+| sqrt(expression)     | Numeric types | DOUBLE | Returns the square root. |
+| tan(expression)      | Numeric types | DOUBLE | Tangent. |
+| tanh(expression)     | Numeric types | DOUBLE | Hyperbolic tangent. |
+| trunc(v expression, s INT) | Numeric types | DOUBLE | Truncates a number to `s` decimal places. `s` is optional and defaults to 0, which truncates to an integer. |
 
-## 示例
+## Examples
 
 ```SQL
--- 计算 sn = 20230629 最近7天 speed 的向上取整
+-- Round up speed values for sn = 20230629 over the last 7 days
 SELECT ceil(speed) FROM sensor_info WHERE sn = '20230629' and ts > NOW() - interval 7 day
 ```

@@ -1,16 +1,20 @@
-# Log Table Design Guide
+---
+title: "Full-Text Search Guide"
+description: "Log search is one use case for full-text search. Datalayers combines columnar storage, partitioning, and inverted indexes for high-throughput writes and low-latency searches."
+---
+# Full-Text Search Guide
 
 ## Overview
 
-The log table model is optimized for log search workloads. By combining columnar storage, partitioning, and inverted indexing, Datalayers supports high-throughput ingestion and low-latency retrieval.
+Log search is one use case for full-text search. Datalayers combines columnar storage, partitioning, and inverted indexes for high-throughput writes and low-latency searches.
 
-For log scenarios, focus on the following design goals first:
+For log workloads, first establish these goals:
 
-- Write throughput: sustained high-concurrency log ingestion
-- Query efficiency: fast retrieval using keywords, phrases, and boolean expressions
-- Storage efficiency: controlled resource usage while keeping logs searchable
+- Write throughput: sustain highly concurrent log writes.
+- Search efficiency: quickly search using keywords, phrases, and Boolean expressions.
+- Storage cost: control resource usage while preserving searchability.
 
-## Table DDL
+## Table Creation Syntax
 
 ```sql
 CREATE TABLE [IF NOT EXISTS] [database.]table_name
@@ -28,20 +32,26 @@ PARTITION BY HASH(partition_key) PARTITIONS n
 [ WITH ( [ key = value ] [, ... ] ) ]
 ```
 
-## Practical Patterns
+In this example:
 
-### Scenario 1: General log search (partition by service)
+- Use `STRING` for searchable columns such as `message`.
+- Declare inverted indexes directly in the CREATE TABLE statement to avoid omitting index configuration.
+- Prefer partition keys commonly used as query filters, such as `service` or `tenant_id`.
 
-For general log search, use `service` as the partition key, keep log content in `message`, and declare an inverted index directly in the table DDL.
+## Table Design Examples
 
-| Column   | Description |
-|----------|-------------|
-| ts       | Log timestamp (required) |
-| service  | Service/application name for filtering and isolation |
-| level    | Log level (INFO/WARN/ERROR) |
-| message  | Log content used for full-text search |
+### Scenario 1: General Full-Text Search (Service Isolation)
 
-Example table DDL:
+For general logs, partition by `service`, store the log body in `message`, and declare an inverted index when creating the table.
+
+| Field | Notes |
+| --- | --- |
+| ts | Log timestamp (required) |
+| service | Service or application name, for isolation and filtering |
+| level | Log level (INFO/WARN/ERROR) |
+| message | Log body, for full-text search |
+
+Create the table as follows:
 
 ```sql
 CREATE TABLE logs (
@@ -57,22 +67,23 @@ PARTITION BY HASH(service) PARTITIONS 2;
 
 **Notes**:
 
-- `ts` must be `TIMESTAMP` and declared with `TIMESTAMP KEY`
-- `message` should use `STRING` as the primary full-text field
-- Choosing `service` as the partition key helps service-level filtering and parallel query execution
+- `ts` must be a `TIMESTAMP` and specified using `TIMESTAMP KEY`.
+- Use `STRING` for `message`, the primary full-text search field.
+- Partitioning by `service` helps service filtering and parallel queries.
+- If queries frequently filter by `level`, keep it as a separate field rather than embedding it in `message`.
 
-### Scenario 2: Multi-tenant log search (partition by tenant)
+### Scenario 2: Multi-Tenant Full-Text Search (Tenant Isolation)
 
-For multi-tenant workloads, use `tenant_id` as the partition key. This enables tenant-level filtering before full-text matching on log content.
+For multiple tenants, use `tenant_id` as the partition key, filter by tenant first, and then search the log body.
 
-| Column    | Description |
-|-----------|-------------|
-| ts        | Log timestamp |
+| Field | Notes |
+| --- | --- |
+| ts | Log timestamp |
 | tenant_id | Tenant identifier |
-| host      | Host or node |
-| message   | Log content |
+| host | Host or node |
+| message | Log body |
 
-Example table DDL:
+Create the table as follows:
 
 ```sql
 CREATE TABLE tenant_logs (
@@ -88,24 +99,30 @@ PARTITION BY HASH(tenant_id) PARTITIONS 4;
 
 **Notes**:
 
-- Using `tenant_id` as partition key improves in-tenant query efficiency
-- Choose `tokenizer` based on log language (`standard` / `chinese`)
-- `standard` tokenizes text by whitespace and punctuation and is suitable for English text
-- Use `filters` to define the filter chain (for example, `lowercase,english_stop,english_stemmer`)
-- `with_position=true` helps phrase-level matching and relevance scoring
+- Partitioning by `tenant_id` improves query efficiency within a tenant.
+- Choose `tokenizer` based on the log language, such as `standard` or `chinese`.
+- The `standard` tokenizer splits on whitespace and punctuation and is suitable for English.
+- Use `filters` to specify a filter chain, such as `lowercase,english_stop,english_stemmer`.
+- `with_position=true` supports more precise phrase searches and relevance ranking.
 
-## PARTITIONS Sizing Recommendations
+## Design Recommendations
 
-- `PARTITIONS` currently cannot be changed dynamically after table creation, so it must be planned up front
-- As a rule of thumb, one partition can typically handle hundreds of thousands of point writes per second, depending on workload
-- More partitions consume more CPU and memory; keep partition count within the total CPU cores across cluster nodes
-- Prefer high-cardinality fields frequently used as filters as partition keys (for example, `service`, `tenant_id`)
-- If partition planning later proves unsuitable, adjustment usually requires creating a new table and migrating data
+- Model structured filter fields separately from full-text fields; for example, store `service`, `tenant_id`, and `level` in separate columns.
+- Keep full-text fields focused on content that genuinely needs searching; avoid putting large amounts of low-value redundant text into one column.
+- For mixed Chinese and English logs, choose a tokenizer based on the primary language and evaluate whether an additional filter chain is needed.
+- If historical data existed before the index was created, run `REFRESH INDEX` to build the index for it.
 
-## Related Docs
+## Recommended PARTITIONS Count
 
-- [CREATE Statement](../../sql-reference/statements/create.md)
-- [REFRESH Statement](../../sql-reference/statements/refresh.md)
-- [DROP Statement](../../sql-reference/statements/drop.md)
-- [Fulltext Functions](../../sql-reference/fulltext-functions.md)
-- [Log Search Overview](../../fulltext-search/overview.md)
+- The `PARTITIONS` count cannot currently be changed dynamically after table creation, so plan it in advance.
+- For partition planning and the trade-off between write capacity and resources, see [High-Performance Ingestion - Partition Count](../high-performance-ingestion.md#partition-count).
+- Prefer high-cardinality partition keys commonly used as query filters, such as `service` or `tenant_id`.
+- If the partition plan later proves unsuitable, adjustment generally requires creating a new target table and migrating data.
+
+## Related Documentation
+
+- [CREATE Statement Reference](../../sql-reference/statements/create.md)
+- [REFRESH Statement Details](../../sql-reference/statements/refresh.md)
+- [DROP Statement Details](../../sql-reference/statements/drop.md)
+- [Full-Text Search Functions](../../sql-reference/fulltext-functions.md)
+- [Full-Text Search Overview](../../fulltext-search/overview.md)
