@@ -1,10 +1,16 @@
+---
+title: "JSON Functions"
+description: "JSON functions access a JSON-formatted string or a column of string type."
+---
 # Json Functions
 
-Json 函数用于访问一个 Json 格式的字符串或字符串类型的列。
+## Overview
 
-## 函数列表
+JSON functions access a JSON-formatted string or a column of string type.
 
-我们目前提供以下 Json 函数：
+## Function List
+
+The following JSON functions are available:
 
 - [`json_contains`](#json_contains)
 - [`json_get_bool`](#json_get_bool)
@@ -12,158 +18,158 @@ Json 函数用于访问一个 Json 格式的字符串或字符串类型的列。
 - [`json_get_float`](#json_get_float)
 - [`json_get_str`](#json_get_str)
 
-注意，这些函数目前并不会判断所给定的字符串是否为**完全合法**的 Json 字符串。
+Note that these functions do not currently verify whether the given string is a **fully valid** JSON string.
 
 ### json_contains
 
-功能：检查 Json 字符串中是否包含指定的 key。
+Function: Checks whether a JSON string contains the specified key.
 
-语法：
+Syntax:
 
 ``` sql
 json_contains(expression, key)
 ```
 
-其中 `expression` 可以为一个字符串字面量，或字符串类型的列。
+`expression` can be a string literal or a column of string type.
 
-返回值：
+Return value:
 
-- 如果给定的 key 存在，返回 `true`。
-- 如果给定的 key 不存在，返回 `false`。
+- Returns `true` if the specified key exists.
+- Returns `false` if the specified key does not exist.
 
-示例：
+Examples:
 
 ``` sql
--- 检视字符串 '{"city": "Chengdu"}' 中是否包含一个 'city' 键
+-- Check whether the string '{"city": "Chengdu"}' contains the 'city' key
 select json_contains('{"city": "Chengdu"}', 'city');
 
--- 查询表 t 中 json_col 字段包含 'city' 键的所有记录
+-- Query all records in table t where json_col contains the 'city' key
 select * from t where json_contains(json_col, 'city') = true;
 
--- 查询表 t 中 json_col 字段包含 'name.first' 键的所有记录
+-- Query all records in table t where json_col contains the 'name.first' key
 select * from t where json_contains(json_col, 'name.first') = true;
 ```
 
 ### json_get_bool
 
-功能：从 Json 字符串中提取指定 key 对应的布尔型 value。
+Function: Extracts the Boolean value for the specified key from a JSON string.
 
-语法：
+Syntax:
 
 ``` sql
 json_get_bool(expression, key)
 ```
 
-其中 `expression` 可以为一个字符串字面量，或字符串类型的列。
+`expression` can be a string literal or a column of string type.
 
-返回值：
+Return value:
 
-- 如果给定的 key 不存在，返回一个空值，即 null。
-- 如果给定的 key 存在，且 value 的类型为布尔型或可以转换为布尔型，返回（可能经过类型转换的）value。
-- 如果给定的 key 存在，但 value 的类型不为布尔型且无法转换为布尔型，返回错误。
+- If the specified key does not exist, returns NULL.
+- If the key exists and its value is Boolean or can be converted to Boolean, returns the value, possibly after conversion.
+- If the key exists but its value is neither Boolean nor convertible to Boolean, returns an error.
 
-示例：
+Examples:
 
 ``` sql
--- 从字符串中提取 'active' 键对应的布尔值
+-- Extract the Boolean value for the 'active' key from a string
 select json_get_bool('{"name": "Bob", "active": true}', 'active');
 
--- 查询 json_col 字段的所有包含 'active' 键且 'active' 键的值为布尔型、或可转换为布尔型的记录
+-- Query records in which json_col contains the 'active' key with a Boolean value or a value convertible to Boolean
 select * from t where json_get_bool(json_col, 'active') is not null;
 
--- 查询 json_col 字段的 'settings.enabled' 为 true 的记录
+-- Query records where json_col has 'settings.enabled' set to true
 select * from t where json_get_bool(json_col, 'settings.enabled') = true;
 ```
 
 ### json_get_int
 
-功能：从 Json 字符串中提取指定 key 对应的整型 value。
+Function: Extracts the integer value for the specified key from a JSON string.
 
-语法：
+Syntax:
 
 ``` sql
 json_get_int(expression, key)
 ```
 
-其中 `expression` 可以为一个字符串字面量，或字符串类型的列。
+`expression` can be a string literal or a column of string type.
 
-返回值：
+Return value:
 
-- 如果给定的 key 不存在，返回一个空值，即 null。
-- 如果给定的 key 存在，且 value 的类型为整型或可以转换为整型，返回（可能经过类型转换的）value。
-- 如果给定的 key 存在，但 value 的类型不为整型且无法转换为整型，返回错误。
+- If the specified key does not exist, returns NULL.
+- If the key exists and its value is an integer or can be converted to an integer, returns the value, possibly after conversion.
+- If the key exists but its value is neither an integer nor convertible to an integer, returns an error.
 
-示例：
+Examples:
 
 ``` sql
--- 从字符串中提取 'age' 键对应的整数值
+-- Extract the integer value for the 'age' key from a string
 select json_get_int('{"name": "Alice", "age": 25}', 'age');
 
--- 查询表 t 中 json_col 字段的所有包含 'user.id' 键且值为整型的记录
+-- Query all records in table t where json_col contains the 'user.id' key with an integer value
 select * from t where json_get_int(json_col, 'user.id') is not null;
 
--- 查询 json_col 字段的 'count' 值大于 100 的记录
+-- Query records where the 'count' value in json_col is greater than 100
 select * from t where json_get_int(json_col, 'count') > 100;
 ```
 
 ### json_get_float
 
-功能：从 Json 字符串中提取指定 key 对应的浮点型 value。
+Function: Extracts the floating-point value for the specified key from a JSON string.
 
-语法：
+Syntax:
 
 ``` sql
 json_get_bool(expression, key)
 ```
 
-其中 `expression` 可以为一个字符串字面量，或字符串类型的列。
+`expression` can be a string literal or a column of string type.
 
-返回值：
+Return value:
 
-- 如果给定的 key 不存在，返回一个空值，即 null。
-- 如果给定的 key 存在，且 value 的类型为浮点型或可以转换为浮点型，返回（可能经过类型转换的）value。
-- 如果给定的 key 存在，但 value 的类型不为浮点型且无法转换为浮点型，返回错误。
+- If the specified key does not exist, returns NULL.
+- If the key exists and its value is floating-point or can be converted to floating-point, returns the value, possibly after conversion.
+- If the key exists but its value is neither floating-point nor convertible to floating-point, returns an error.
 
-示例：
+Examples:
 
 ``` sql
--- 从字符串中提取 'price' 键对应的浮点数值
+-- Extract the floating-point value for the 'price' key from a string
 select json_get_float('{"item": "book", "price": 29.99}', 'price');
 
--- 查询表 t 中 json_col 字段的所有包含 'stats.rating' 键且值为数值型的记录
+-- Query all records in table t where json_col contains the 'stats.rating' key with a numeric value
 select * from t where json_get_float(json_col, 'stats.rating') is not null;
 
--- 查询 json_col 字段的 'measurements.weight' 值在 50.0 到 80.0 之间的记录
+-- Query records where the 'measurements.weight' value in json_col is between 50.0 and 80.0
 select * from t where json_get_float(json_col, 'measurements.weight') between 50.0 and 80.0;
 ```
 
 ### json_get_str
 
-功能：从 Json 字符串中提取指定 key 对应的字符串型 value。
+Function: Extracts the string value for the specified key from a JSON string.
 
-语法：
+Syntax:
 
 ``` sql
 json_get_str(expression, key)
 ```
 
-其中 `expression` 可以为一个字符串字面量，或字符串类型的列。
+`expression` can be a string literal or a column of string type.
 
-返回值：
+Return value:
 
-- 如果给定的 key 不存在，返回一个空值，即 null。
-- 如果给定的 key 存在，且 value 的类型为字符串型或可以转换为字符串型，返回（可能经过类型转换的）value。
-- 如果给定的 key 存在，但 value 的类型不为字符串型且无法转换为字符串型，返回错误。
+- If the specified key does not exist, returns NULL.
+- If the key exists and its value is a string or can be converted to a string, returns the value, possibly after conversion.
+- If the key exists but its value is neither a string nor convertible to a string, returns an error.
 
-示例：
+Examples:
 
 ``` sql
--- 从字符串中提取 'name' 键对应的字符串值
+-- Extract the string value for the 'name' key from a string
 select json_get_str('{"id": 1, "name": "Charlie"}', 'name');
 
--- 查询表 t 中 json_col 字段的所有包含 'contact.email' 键且值为字符串型的记录
+-- Query all records in table t where json_col contains the 'contact.email' key with a string value
 select * from t where json_get_str(json_col, 'contact.email') is not null;
 
--- 查询 json_col 字段的 'user.profile.bio' 值包含特定关键字的记录
+-- Query records where the 'user.profile.bio' value in json_col contains a specified keyword
 select * from t where json_get_str(json_col, 'user.profile.bio') like '%developer%';
 ```

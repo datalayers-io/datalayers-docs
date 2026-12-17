@@ -1,8 +1,14 @@
+---
+title: "COMPACT Statement"
+description: "COMPACT is an operation for optimizing database storage. It reorganizes tables or data storage structures to reduce disk space usage and improve performance. It is typically useful when data is frequently updated or storage is fragmented, helping reclaim space and improve read efficiency."
+---
 # COMPACT Statement
 
-COMPACT 是一种用于优化数据库存储的操作。它通过重组表或数据存储结构来减少磁盘空间占用并提高性能。通常应用于在数据更新频繁或存储碎片较多的情况下，COMPACT 有助于恢复空间并提升读取效率。
+## Overview
 
-## 语法
+COMPACT is an operation for optimizing database storage. It reorganizes tables or data storage structures to reduce disk space usage and improve performance. It is typically useful when data is frequently updated or storage is fragmented, helping reclaim space and improve read efficiency.
+
+## Syntax
 
 ```SQL
 COMPACT TABLE <table_name> [PARTITION partition_id] 
@@ -10,15 +16,15 @@ COMPACT TABLE <table_name> [PARTITION partition_id]
 [TO <to_time>]
 ```
 
-* 必须指定 table_name 参数；
-* 可以指定 PARTITION 仅压缩特定的 partition；
-* 可以指定 FROM 和 TO 限定压缩时间范围；
-* 不指定 FROM 和 TO 表示压缩指定 Table 或 Partition 的所有时间段的数据；
-* 只指定 FROM，不指定 TO 表示压缩从 FROM 时间开始到当前的所有数据；
-* 只指定 TO，不指定 FROM 表示压缩从有数据依赖到 TO 时间之间的所有数据；
-* FROM 和 TO 支持 ISO 8601 时间格式，支持仅指定日期；
+* The `table_name` parameter is required.
+* You can specify `PARTITION` to compact only a particular partition.
+* You can specify `FROM` and `TO` to limit the time range to compact.
+* If neither `FROM` nor `TO` is specified, all data for all time ranges in the specified table or partition is compacted.
+* If only `FROM` is specified, all data from that time through the present is compacted.
+* If only `TO` is specified, all data from the earliest available time through that time is compacted.
+* `FROM` and `TO` support ISO 8601 timestamps and date-only values.
 
-## 示例
+## Examples
 
 ```sql
 COMPACT TABLE demo.sx1

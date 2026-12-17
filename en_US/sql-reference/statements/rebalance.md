@@ -1,8 +1,14 @@
+---
+title: "REBALANCE Statement"
+description: "Redistributes table partitions across server nodes to improve load balancing in the cluster."
+---
 # REBALANCE Statement
 
-对服务器节点上 table 的 partitions 进行重新分布，提高服务器集群的负载均衡性。
+## Overview
 
-## 语法
+Redistributes table partitions across server nodes to improve load balancing in the cluster.
+
+## Syntax
 
 ```SQL
 REBALANCE [database db_name | table [database.]table_name]
@@ -14,7 +20,7 @@ REBALANCE [database db_name | table [database.]table_name]
 REBALANCE
 ```
 
-对所有数据库的所有 table 的 partitions 进行重新分布。
+Redistribute the partitions of all tables in all databases.
 
 ### REBALANCE DATABASE
 
@@ -22,7 +28,7 @@ REBALANCE
 REBALANCE DATABASE db_name
 ```
 
-对指定数据库为 db_name 中的所有 table 的 partitions 进行重新分布。
+Redistribute the partitions of all tables in the specified database, `db_name`.
 
 ### REBALANCE TABLE
 
@@ -30,8 +36,12 @@ REBALANCE DATABASE db_name
 REBALANCE TABLE table_name
 ```
 
-对指定 table 的所有 partitions 进行重新分布。
+Redistribute all partitions of the specified table.
+
+## Notes
+
+- This statement is supported only in cluster mode.
 
 ::: tip
-注：仅支持在集群模式下使用。
+Note: This statement is supported only in cluster mode.
 :::

@@ -1,15 +1,21 @@
+---
+title: "TRUNCATE TABLE Statement"
+description: "TRUNCATE quickly removes all data from a table. Unlike DELETE, TRUNCATE typically removes all rows more efficiently by resetting the table data instead of recording a deletion for each row."
+---
 # TRUNCATE TABLE Statement
 
-TRUNCATE 是一种用于快速清空表中所有数据的 SQL 语句，与 DELETE 不同，TRUNCATE 通常以更高效的方式删除表中的所有行。TRUNCATE 操作直接重置表的数据，而不记录逐行删除操作。
+## Overview
 
-## 语法
+TRUNCATE quickly removes all data from a table. Unlike DELETE, TRUNCATE typically removes all rows more efficiently by resetting the table data instead of recording a deletion for each row.
+
+## Syntax
 
 ```sql
 TRUNCATE TABLE table_name;
 ```
-* `table_name` 指定需要清空的表名
+* `table_name` specifies the name of the table to empty.
 
-## 注意事项
+## Notes
 
-* `TRUNCATE TABLE Statements` 实现是通过 `drop table` + `create table` 实现，这一操作并非原子操作，在执行的过程中如有请求持续写入，如此时新的 table 还未准备就绪前，写入、查询请求会失败。
-* 执行 `TRUNCATE TABLE Statements` 后，表中的一些基础信息会被重置，如：version、created_time、updated_time。
+* `TRUNCATE TABLE` is implemented as `drop table` followed by `create table` and is not atomic. If requests continue to write during the operation, writes and queries can fail before the new table is ready.
+* After `TRUNCATE TABLE`, some table metadata is reset, including `version`, `created_time`, and `updated_time`.

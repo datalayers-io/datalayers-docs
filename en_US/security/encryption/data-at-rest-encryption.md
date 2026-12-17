@@ -1,40 +1,40 @@
 ---
 title: "File Encryption and Decryption"
-description: "Encrypt Parquet data files with a table key, including table creation, writes, queries, column changes, and key handling."
+description: "Encrypt data files with a table-level key, and learn how to create tables, write and query data, add and drop columns, and safeguard keys."
 ---
 
 # File Encryption and Decryption
 
-Datalayers supports encryption for the Parquet data files of TimeSeries tables. Supply a key when creating a table, and Datalayers encrypts data as it writes files and decrypts it during queries.
+Datalayers supports encrypted data storage. When you provide a key at table creation, Datalayers encrypts data files as they are generated and automatically decrypts them during queries.
 
-You can configure a key for each table through the `ENCRYPTION_KEY` table option. The key encrypts all columns in Parquet files, including primary-key, timestamp, and partition columns.
+Each table can configure a key through the `ENCRYPTION_KEY` table option. This key is used to encrypt stored data files.
 
 ## Prepare a Key
 
-`ENCRYPTION_KEY` takes the actual key used to encrypt and decrypt data. Supply a hexadecimal string.
+`ENCRYPTION_KEY` accepts a key used directly to encrypt and decrypt data. The value must be a hexadecimal string.
 
-| Key size | Hexadecimal characters | Encryption |
+| Key Size | Hexadecimal Characters | Encryption Method |
 | --- | --- | --- |
 | 16 bytes | 32 characters | AES-128-GCM |
 | 32 bytes | 64 characters | AES-256-GCM |
 
-Two hexadecimal characters represent one byte, so 32 characters represent 16 bytes, not 32 bytes. Use `0–9`, `a–f`, or `A–F`, without a `0x` prefix or spaces. The current version does not support 24-byte keys.
+Every two hexadecimal characters represent one byte, so 32 characters represent 16 bytes, not 32 bytes. Characters may be `0–9`, `a–f`, or `A–F`; do not add a `0x` prefix or spaces.
 
-On a system with OpenSSL installed, generate a random 32-byte key with:
+In a terminal with OpenSSL installed, generate a random 32-byte key:
 
 ```shell
 openssl rand -hex 32
 ```
 
-Use the 64 characters in the output as the `ENCRYPTION_KEY` value and keep the key safe.
+Use the 64-character output as the value of `ENCRYPTION_KEY` and keep it safe.
 
 ::: warning
-The keys in the SQL examples below are public demonstration values. Replace them with your own randomly generated keys in production.
+The key in the SQL below is a public demonstration value. In production, replace it with a randomly generated key of your own; do not use the example key.
 :::
 
-## Configure a Table Key
+## Configure a Table-Level Key
 
-Set `ENCRYPTION_KEY` in the `WITH` clause of `CREATE TABLE`. The following table uses a 32-byte key:
+Set `ENCRYPTION_KEY` in the `WITH` clause of the table creation statement. The following table uses a 32-byte key:
 
 ```sql
 CREATE TABLE encrypted_table_example (
@@ -48,15 +48,15 @@ CREATE TABLE encrypted_table_example (
 PARTITION BY HASH(device_id) PARTITIONS 1
 ENGINE=TimeSeries
 WITH (
-  ENCRYPTION_KEY='00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff'
+  ENCRYPTION_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
 );
 ```
 
-In this table, `device_id`, `ts`, `phone`, and `reading` all use the table key for encryption.
+In this table, `device_id`, `ts`, `phone`, and `reading` are all encrypted with the table-level key.
 
-### Insert and Query
+### Write and Query Data
 
-Insert the original values directly. The phone numbers below are business data; the key was already configured when the table was created:
+Write the original values directly. The phone numbers below are application data; the key was already set when the table was created:
 
 ```sql
 INSERT INTO encrypted_table_example (device_id, ts, phone, reading)
@@ -80,11 +80,11 @@ Result:
 +-----------+-------------+---------+
 ```
 
-Normal ingestion does not require a manual flush. For this demonstration, run FLUSH to ensure that in-memory data is written to disk.
+Routine writes do not require a manual flush. For this demonstration, run FLUSH to ensure that in-memory data is written to disk.
 
-`SYNC` waits for this flush to finish. When querying file data, Datalayers retrieves the saved table key and decrypts automatically. The query does not need to supply the key again.
+`SYNC` waits for this flush to complete. When querying data in files, Datalayers automatically retrieves the key saved at table creation and decrypts the data; SQL does not need to supply the key again.
 
-Run the following statements:
+Run:
 
 ```sql
 FLUSH TABLE encrypted_table_example SYNC;
@@ -105,36 +105,34 @@ Result:
 
 ## Add and Drop Columns
 
-Encrypted tables support ordinary `ADD COLUMN` and `DROP COLUMN` statements, subject to the existing TimeSeries rules for column changes. A new column automatically uses the table key; you do not need to supply the key again:
+Encrypted tables support the usual `ADD COLUMN` and `DROP COLUMN` operations, subject to the existing column-change restrictions for TimeSeries tables. New columns automatically use the table-level key; you do not need to supply the key again:
 
 ```sql
 ALTER TABLE encrypted_table_example ADD COLUMN voltage DOUBLE;
 ```
 
-When the column is no longer needed, you can drop it:
+When the column is no longer needed, drop it:
 
 ```sql
 ALTER TABLE encrypted_table_example DROP COLUMN voltage;
 ```
-
-Note: The table key can only be set when creating the table and cannot be changed afterward. Adding or dropping columns does not disable file encryption.
+Note: The table-level key can only be set at table creation and cannot be changed afterward. Adding or dropping columns does not disable file encryption.
 
 ## Encryption Scope
 
-This feature applies to Parquet data files of TimeSeries tables. It does not encrypt the entire database directory.
+This feature applies to SST files for TimeSeries tables; it is not an encryption switch for the entire database directory.
 
-| Content | Encrypted by this feature |
+| Content | Encrypted by This Feature |
 | --- | --- |
-| All columns in Parquet files, including primary-key, timestamp, and partition columns | Yes, with the table key |
-| Parquet file footer | Yes, with the table key |
-| WAL, database metadata, and separate index files (such as inverted and vector index files) | No |
-| SQL query results and network traffic between clients and the server | No |
+| All columns in files | Yes, using the table-level key |
+| File footer | Yes, using the table-level key |
+| WAL, database metadata, and standalone index files (such as inverted and vector index files) | No |
 
 ## Performance Impact
 
-File encryption leaves SQL syntax and query results unchanged, but some queries may take longer. The impact mainly depends on how much data the query needs to check, which columns it uses, and whether it is the first query.
+When file encryption is enabled, SQL syntax and results remain unchanged, but some queries may take longer. The impact depends primarily on how much data the query must inspect, which columns it uses, and whether it is the first query.
 
-The examples below use the earlier `encrypted_table_example` table.
+The examples below continue to use the `encrypted_table_example` table.
 
 ### Calculate a Total or Average
 
@@ -143,7 +141,7 @@ SELECT SUM(reading) AS total_reading
 FROM encrypted_table_example;
 ```
 
-This SQL sums `reading` across the entire table. When it needs to process a large amount of encrypted data, it may take longer than the same query on a plaintext table. Also consider this impact for `AVG(reading)` and queries that group results by device. If you only need statistics for a particular period, restrict the time range in `WHERE`.
+This SQL aggregates `reading` across the entire table. When it must process a large amount of encrypted data, it may take longer than on an unencrypted table. Consider this impact for queries such as `AVG(reading)` and statistics grouped by device as well. If the application only needs statistics for a specific period, restrict the time range in `WHERE`.
 
 ### Find a Device by Phone Number
 
@@ -153,9 +151,9 @@ FROM encrypted_table_example
 WHERE phone = '13800138000';
 ```
 
-This SQL filters records by `phone` and returns `device_id`. Reading encrypted data can add latency. Returning one device can still require checking many records. If you know the device or time range, add those conditions to narrow the search.
+This SQL filters records by `phone` and returns `device_id`; reading encrypted data can increase execution time. Even if only one device is returned, many records may need to be inspected. If the device or time range is known, add the corresponding conditions to narrow the search.
 
-### Query a Device Within a Time Range
+### Query a Device for a Specific Time Range
 
 ```sql
 SELECT phone, reading
@@ -165,7 +163,7 @@ WHERE device_id = 'device-1'
   AND ts < TIMESTAMP '2025-01-01 00:00:01';
 ```
 
-Filtering by device and time still applies and can usually reduce the amount of data processed. This SQL returns the encrypted `phone` and `reading` columns, so it may still take longer than a plaintext query with the same conditions. If you only need device IDs and timestamps, select just `device_id` and `ts` to avoid fetching phone numbers and readings unnecessarily.
+Filtering by device and time still applies and usually helps reduce the amount of data to process. This SQL returns encrypted `phone` and `reading` data and may still take longer than the same query on an unencrypted table. If the application only needs the device ID and timestamp, select only `device_id` and `ts` to avoid reading the phone number and measurement unnecessarily.
 
 ### Count All Rows in a Table
 
@@ -174,33 +172,29 @@ SELECT COUNT(*) AS row_count
 FROM encrypted_table_example;
 ```
 
-After a service restart or when a table is first accessed, the database needs to prepare information for reading its files. File encryption can add to this initial work. Even a row-count query can therefore take longer than its plaintext equivalent on first access.
+After a service restart or on the first access to a table, the database must first prepare the information needed to read the files; file encryption may increase the time required for this step. Therefore, even a row count may be slower on the first query than on an unencrypted table.
 
 ### Write Performance
 
-Enabling file encryption adds encryption and decryption overhead. Test write and query performance with your own workload data.
+Enabling file encryption adds encryption and decryption overhead. Test actual write and query performance with your application data.
 
 ## Key Storage and Recovery
 
-The table key is persisted with table metadata. Closing a client session, reconnecting, or restarting the service does not require you to register or set the key again. Datalayers continues to use the saved configuration to read and write files.
+The table-level key is persisted with the table metadata. After closing a client session, reconnecting, or restarting the service, you do not need to register or set the key again; Datalayers continues to use the configuration in the table metadata to read and write files.
 
-The current version does not support managing keys through a KMS. Keys are stored as recoverable hexadecimal values in database metadata. Restrict access to database metadata and backups.
+The current version does not support KMS-managed keys. Keys are stored in database metadata in recoverable hexadecimal form, so restrict access to database metadata and backup files.
 
-Users with `SELECT` permission on the table can view the actual key with `SHOW CREATE TABLE`. Exports containing table creation statements also include the key. Handle these outputs as sensitive information. To recover encrypted data, retain the corresponding keys and table definitions. Encrypted files alone cannot recover the original data if the keys are lost.
-
-When the server logs a SQL statement containing `ENCRYPTION_KEY`, the SQL text retains the key value. It may appear in slow query logs, audit logs, or other request logs. Restrict access to these logs and their exports.
+Users with `SELECT` permission on the table can see the actual key through `SHOW CREATE TABLE`. Export files containing table creation statements also contain the key. Treat these outputs as sensitive information. To recover encrypted data, retain the corresponding key and table schema; if the key is lost, the original data cannot be recovered from the encrypted files alone.
 
 ## Current Limitations
 
-- Only TimeSeries tables are supported.
-- Only table keys are supported. Separate column keys are not currently supported, and you cannot disable encryption for an individual column.
-- Configure encryption when creating the table. You cannot use `ALTER TABLE ... MODIFY OPTIONS ENCRYPTION_KEY` to enable encryption for an existing table or to set or replace its table key, even with the same key value.
+- Only the TimeSeries engine is supported.
+- Only table-level keys are supported. Column-level keys are not supported, and encryption cannot be disabled for an individual column.
+- Encryption must be configured at table creation. `ALTER TABLE ... MODIFY OPTIONS ENCRYPTION_KEY` cannot enable encryption on an existing table or set or change its table-level key, including resetting it to the same key.
 
-Table renaming and changes to unrelated options such as `FLUSH_INTERVAL` continue to follow their existing rules. Do not directly edit keys in persisted metadata, as existing files may become unreadable.
+## Frequently Asked Questions
 
-## Common Errors
-
-| Error message fragment | Action |
+| Error Message Fragment | Resolution |
 | --- | --- |
-| `must be a hex string of 32 (AES-128) or 64 (AES-256) characters` | Use 32 or 64 hexadecimal characters. Remove any `0x` prefix, spaces, and other non-hexadecimal characters. |
-| `Unsupported to alter ENCRYPTION_KEY` | Set the key when creating the table. ALTER cannot set or replace the key. |
+| `must be a hex string of 32 (AES-128) or 64 (AES-256) characters` | Use 32 or 64 hexadecimal characters, removing the `0x` prefix, spaces, and other non-hexadecimal characters. |
+| `Unsupported to alter ENCRYPTION_KEY` | Set the key at table creation. ALTER does not support setting or changing the key. |

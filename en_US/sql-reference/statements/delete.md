@@ -1,17 +1,21 @@
+---
+title: "DELETE Statement"
+description: "The DELETE statement removes data from a table."
+---
 # DELETE Statement
 
-DELETE 语句用于从表中删除数据。
+The DELETE statement removes data from a table.
 
-## 语法
+## Syntax
 
 ```SQL
--- 删除满足条件的数据
+-- Delete data that meets the condition
 DELETE FROM table_name WHERE expression
 ```
 
-## 示例
+## Examples
 
 ```SQL
--- 删除表 t 中满足 `value > 100` 的数据
+-- Delete rows from table t where `value > 100`
 DELETE FROM t WHERE value > 100
 ```

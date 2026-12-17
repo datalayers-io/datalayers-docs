@@ -1,8 +1,12 @@
+---
+title: "EXCLUDE Statement"
+description: "Exclude the specified compute node from the cluster. Partitions on the excluded node are migrated to other nodes. No new partitions are assigned to the node until it is included again."
+---
 # EXCLUDE Statement
 
-将指定的计算节点从集群中排除，被排除节点上的 partition 会迁移到其它节点，被排除的节点被 include 之前，不能分配新的 partition 到该节点上。
+Exclude the specified compute node from the cluster. Partitions on the excluded node are migrated to other nodes. No new partitions are assigned to the node until it is included again.
 
-## 语法
+## Syntax
 
 ### EXCLUDE NODE 'node_name'
 
@@ -10,11 +14,11 @@
 EXCLUDE NODE '127.0.0.1:8360'
 ```
 
-待排除节点的名字可以通过 ```SHOW CLUSTER``` 指令查询到。
+You can find the name of the node to exclude by running `SHOW CLUSTER`.
 
-## 注意事项
+## Notes
 
-* 被排除的节点不是必须处于 READY 状态，可以排除异常离线的节点；
-* 不能重复 EXCLUDE 已经被 EXCLUDE 的节点，可以 INCLUDE 后再进行 EXCLUDE；
-* 如果剩余节点不足以支持 partition 迁移，EXCLUDE 会失败；
-* 仅支持在集群模式下使用。
+* The node does not need to be in the READY state; you can exclude a node that is offline or unhealthy.
+* A node that has already been excluded cannot be excluded again. Include it before excluding it again.
+* EXCLUDE fails if the remaining nodes cannot accommodate partition migration.
+* This statement is supported only in cluster mode.

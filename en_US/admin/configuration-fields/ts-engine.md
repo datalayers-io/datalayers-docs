@@ -1,58 +1,65 @@
-# Time Series Engine
+---
+title: "Time-Series Engine"
+description: "Configure and tune the Datalayers time-series engine, including memory usage, metadata caching, LAST CACHE, and WAL behavior."
+---
+# Time-Series Engine
 
-The `ts_engine` section defines configuration settings for the Time-Series engine within Datalayers. These settings control how the engine handles data storage, writes, and flush operations, with a focus on managing the Write-Ahead Logging (WAL) component for reliability and performance.
+The `ts_engine` section defines core Datalayers time-series engine settings. Tune them to hardware resources and the data model for better write and query performance.
 
-## Configure Worker Channel
+## Configuration Example
 
-- **`worker_channel_size`**:  
-  This setting specifies the size of the request channel for each worker in the Time-Series engine. A larger channel size allows more requests to be queued before being processed by the worker, which can help optimize performance under high load.  
-  - **Default**: `128`.
+```toml
+# The configurations of the Time-Series engine.
+[ts_engine]
+# The size of the request channel for each worker.
+# Default: 128.
+# worker_channel_size = 128
 
-## Configure Memtable Flush on Exit
+# Maximum system memory used by `Memtable`; writes stop at this threshold
+# Default: 80% of system memory.
+#max_memory_used_size = "10GB"
 
-- **`flush_on_exit`**:  
-  This setting controls whether the Time-Series engine flushes the in-memory data structures (memtables) to persistent storage when the system or a worker exits.  
-  - `true`: Flush memtable contents to persistent storage upon exit, ensuring no data loss.  
-  - `false`: No flush upon exit, which may result in potential data loss.  
-  - **Default**: `true`.
+# Cache structured SST file metadata for predicate filtering and faster queries.
+# A cache that is too small can churn when there are many files, affecting performance; monitor cache usage on the dashboard.
+# For cache sizing, see [High-Performance Queries](https://docs.datalayers.cn/zh/datalayers/latest/development-guide/query-performance-tuning-overview.html)
+# Default: 2GB
+meta_cache_size = "2GB"
 
-## Write-Ahead Logging (WAL)
+# Maximum memory for LAST CACHE; set to 0 to disable LAST CACHE.
+# Default: 2GB
+last_cache_size = "2GB"
 
-The `ts_engine.wal` section handles the configurations of the WAL component, which ensures durability by recording changes before they are applied to the data store.
+# Preload metadata for recently generated files on startup.
+# If `meta_cache_size` is sufficient, load structured metadata for all SST files
+# Default: true.
+preload_parquet_metadata = true
 
-### Configure WAL Type
+# Periodically flush data cached in the memtable
+# Set to 0 to disable this feature
+# Default: "24h".
+# flush_interval = "24h"
 
-- **`type`**:  
-  Specifies the type of WAL used by the Time-Series engine. Currently, only the "local" WAL is supported, which stores the log files locally on the server.  
-  - **Default**: `"local"`.
+# Use this default if memtable_size is not specified in table options at table creation
+# Default: "128MB".
+# memtable_size = "128MB"
 
-### Control WAL Operations
+[ts_engine.schemaless]
+# Whether to allow automatic table alteration when column information changes during InfluxDB line protocol writes.
+# Keep the number of written columns stable where possible; frequent additions trigger alterations and affect write performance
+# Default: false.
+auto_alter_table = true
 
-- **`disable`**:  
-  Controls whether WAL is enabled. Disabling the WAL will skip both writing changes to the WAL and replaying them during system restart.  
-  - `true`: WAL is disabled, meaning no changes are logged or replayed. This may lead to potential data loss, and it's recommended only for non-critical environments.  
-  - `false`: WAL is enabled, ensuring data consistency by logging changes and replaying them if necessary.  
-  - **Default**: `false`.
+# The configurations of the Write-Ahead Logging (WAL) component.
+[ts_engine.wal]
+# Whether to disable WAL writes; retain the default in production
+# Default: false.
+disable = false
 
-- **`skip_replay`**:  
-  Determines whether to skip the WAL replay process during system startup.  
-  - `true`: WAL replay is skipped, which is recommended only for development environments.  
-  - `false`: WAL replay is performed to restore the system to its last consistent state.  
-  - **Default**: `false`.
+# Whether to skip WAL replay on restart; retain the default in production
+# Default: false.
+skip_replay = false
 
-### Configure WAL Storage
-
-- **`path`**:  
-  Defines the directory where WAL files are stored.  
-  - **Default**: `"/var/lib/datalayers/wal"`.
-
-### WAL Flush and File Management
-
-- **`flush_interval`**:  
-  Specifies the fixed time interval at which cached WAL entries are flushed to persistent storage.  
-  - `0`: Immediate flush after every write operation.  
-  - **Default**: `"0s"`. This setting is only applicable when using the "local" WAL type.
-
-- **`max_file_size`**:  
-  Limits the size of individual WAL files. When the file exceeds this size, a new WAL file is created.  
-  - **Default**: `64MB`. This setting is only used when the WAL type is "local".
+# The path to store WAL files.
+# Default: "/var/lib/datalayers/wal".
+path = "/var/lib/datalayers/wal"
+```

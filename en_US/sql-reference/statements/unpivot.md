@@ -1,10 +1,16 @@
-# UNPIVOT
+---
+title: "UNPIVOT Statements"
+description: "Reference for using UNPIVOT in Datalayers SQL, including syntax, NULL handling, and examples."
+---
+# UNPIVOT Statements
+
+## Overview
 
 `UNPIVOT` transforms columns into rows. It takes a wide table as input, keeps the non-unpivoted columns, and converts a list of source columns into a pair of output columns: one column stores the source-column label and the other stores the source-column value.
 
 This is useful when you want to normalize wide data for filtering, aggregation, or downstream processing.
 
-## Syntax
+## Basic Syntax
 
 ```sql
 SELECT ...

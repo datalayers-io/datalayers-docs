@@ -1,8 +1,14 @@
-# 窗口函数
+---
+title: "Window Functions"
+description: "Window functions divide data into windows and apply an aggregate function to each window. The result of that function becomes the value for the corresponding row in the result set."
+---
+# Window Functions
 
-窗口函数将数据的每一行划分到一个窗口，然后对该窗口应用聚合函数。这个聚合函数的计算结果就作为结果集中该行的值。
+## Overview
 
-## 语法
+Window functions divide data into windows and apply an aggregate function to each window. The result of that function becomes the value for the corresponding row in the result set.
+
+## Syntax
 
 ```sql
 function([expr])
@@ -17,9 +23,9 @@ frame_clause:
   { RANGE | ROWS | GROUPS } BETWEEN frame_start AND frame_end
 ```
 
-## 示例
+## Examples
 
-查询每个员工的工资与其所在的 department 的平均工资。
+Query each employee's salary and the average salary for their department.
 
 ```sql
 > SELECT depname, empno, salary, avg(salary) OVER (PARTITION BY depname) FROM empsalary;
@@ -40,7 +46,7 @@ frame_clause:
 +-----------+-------+--------+-------------------+
 ```
 
-窗口函数支持指定窗口内数据的排序。
+Window functions support sorting the data within a window.
 
 ```sql
 > SELECT depname, empno, salary,
@@ -63,7 +69,7 @@ frame_clause:
 +-----------+-------+--------+--------+
 ```
 
-窗口函数还支持指定 Window Frame（窗口帧），使得只针对窗口内的部分行进行聚合计算，而不是默认的所有行。
+Window functions also support a window frame, which limits aggregation to a subset of rows in the window rather than all rows by default.
 
 ```sql
 > SELECT depname, empno, salary,
@@ -88,7 +94,7 @@ frame_clause:
 +-----------+-------+--------+--------------------+---------+
 ```
 
-使用 `WINDOW window AS` 语句来复用窗口：
+Use the `WINDOW window AS` clause to reuse a window:
 
 ```sql
 SELECT sum(salary) OVER w, avg(salary) OVER w

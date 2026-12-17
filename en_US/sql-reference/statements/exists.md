@@ -1,8 +1,14 @@
+---
+title: "Exists Statement"
+description: "The EXISTS statement checks whether a query returns any records. It returns True if one or more records exist, and False otherwise."
+---
 # Exists Statement
 
-EXISTS 语句用于判断查询语句是否有记录，如果有一条或多条记录存在返回 True，否则返回 False。
+## Overview
 
-## 示例
+The EXISTS statement checks whether a query returns any records. It returns True if one or more records exist, and False otherwise.
+
+## Examples
 
 ```sql
 SELECT * FROM t WHERE EXISTS (SELECT * FROM t WHERE flag = 0);

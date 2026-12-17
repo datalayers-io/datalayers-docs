@@ -1,17 +1,21 @@
+---
+title: "DESC Statement"
+description: "DESC is an SQL statement for inspecting the structure of database objects such as tables and views. It displays column names, data types, constraints, and other metadata."
+---
 
 # DESC Statement
 
-DESC 是一种用于查询数据库对象（如表或视图）结构的 SQL 语句。通过 DESC，用户可以查看表中列的名称、数据类型、约束以及其他元数据。
+DESC is an SQL statement for inspecting the structure of database objects such as tables and views. It displays column names, data types, constraints, and other metadata.
 
 ## DESC TABLE
 
-### 语法
+### Syntax
 
 ```sql
 DESC table table_name;
 ```
 
-查看 table 的定义。如：
+View the definition of a table, for example:
 
 ```sql
 demo> desc table t1

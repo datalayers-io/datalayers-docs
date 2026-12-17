@@ -1,10 +1,16 @@
-# PIVOT
+---
+title: "PIVOT Statements"
+description: "Reference for using PIVOT in Datalayers SQL, including syntax, aliases, defaults, CTEs, and subqueries."
+---
+# PIVOT Statements
+
+## Overview
 
 `PIVOT` transforms row values into columns. It takes a table, CTE, or subquery as input, groups rows by all columns except the pivot column and the aggregated value column, and produces one output column for each value listed in the `IN (...)` clause.
 
 This is useful when you want to reshape long-form data into a wide result that is easier to compare.
 
-## Syntax
+## Basic Syntax
 
 ```sql
 SELECT ...

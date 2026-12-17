@@ -1,13 +1,17 @@
+---
+title: "SHOW Statements"
+description: "SHOW statements are Datalayers metadata queries that quickly retrieve various types of database system information. They provide simpler syntax than querying INFORMATION_SCHEMA directly and are suitable for routine administration and monitoring."
+---
 
-# SHOW 语句详解
+# SHOW Statements
 
-## 功能概述
+## Overview
 
-SHOW 语句是 Datalayers 提供的元数据查询命令，用于快速获取数据库系统的各类信息。它提供了比直接查询 INFORMATION_SCHEMA 更简洁的语法，适合日常管理和监控使用。
+SHOW statements are Datalayers metadata queries that quickly retrieve various types of database system information. They provide simpler syntax than querying INFORMATION_SCHEMA directly and are suitable for routine administration and monitoring.
 
 ## SHOW DATABASES
 
-查看数据库中所有数据库。
+List all databases.
 
 ```SQL
 SHOW DATABASES
@@ -15,15 +19,61 @@ SHOW DATABASES
 
 ## SHOW TABLES
 
-查看某个 `database` 下所有的table。
+List all tables in the current database. An optional `LIKE` pattern can filter the results.
 
 ```SQL
 SHOW TABLES
+SHOW TABLES LIKE 'sx%'
 ```
+
+## SHOW SOURCES
+
+List all sources in the current database.
+
+```SQL
+SHOW SOURCES
+```
+
+The current version returns the following columns:
+
+| Column | Description |
+| --- | --- |
+| `source` | Source name |
+| `version` | Version of the source metadata |
+| `created_time` | Source creation time as an ISO 8601 string |
+| `updated_time` | Time the source was most recently updated, as an ISO 8601 string |
+
+Notes:
+
+- The current user must have `SELECT` permission on the current database.
+
+## SHOW PIPELINES
+
+List all pipelines in the current database.
+
+```SQL
+SHOW PIPELINES
+```
+
+The current version returns the following columns:
+
+| Column | Description |
+| --- | --- |
+| `pipeline_name` | Pipeline name |
+| `sink_name` | Name of the sink to which the pipeline writes |
+| `state` | Current pipeline state |
+| `up_time` | Runtime from startup to now; `-` if the pipeline has not started |
+| `stopped_time` | Pipeline stop time; `-` if the pipeline has not stopped |
+| `created_time` | Pipeline creation time as an ISO 8601 string |
+| `assigned_node` | In cluster mode only, the node to which pipeline-related tasks are scheduled |
+
+Notes:
+
+- The current user must have `SELECT` permission on the current database.
 
 ## SHOW INDEX
 
-查看某个 `table` 下所有的索引。
+List all indexes on a table.
 
 ```SQL
 SHOW INDEX FROM [db].table_name
@@ -31,15 +81,44 @@ SHOW INDEX FROM [db].table_name
 
 ## SHOW CREATE TABLE
 
-获取指定 table 的 SCHEMA
+Show the schema for the specified table.
 
 ```SQL
 SHOW CREATE TABLE table_name
 ```
 
+## SHOW CREATE DATABASE
+
+Show the CREATE statement for the specified database.
+
+```sql
+SHOW CREATE DATABASE db_name
+```
+
+## SHOW CREATE SOURCE
+
+Show the definition of the specified source.
+
+```sql
+SHOW CREATE SOURCE source_name
+```
+
+Notes:
+
+- The output is a normalized `CREATE SOURCE` statement, not the original user input.
+- Sensitive parameters are redacted in the output. For example, password fields are replaced with asterisks.
+
+## SHOW CREATE PIPELINE
+
+Show the definition of the specified pipeline.
+
+```sql
+SHOW CREATE PIPELINE pipeline_name
+```
+
 ## SHOW LICENSE
 
-获取系统的 License 信息
+Show license information for the system. In cluster mode, license information for all nodes is displayed.
 
 ```SQL
 SHOW LICENSE
@@ -47,7 +126,7 @@ SHOW LICENSE
 
 ## SHOW CLUSTER
 
-获取集群节点信息。注：该指令仅在集群模式下生效。
+Show information about cluster nodes. This statement is available only in cluster mode.
 
 ```SQL
 SHOW CLUSTER
@@ -55,40 +134,61 @@ SHOW CLUSTER
 
 ## SHOW PARTITIONS [ON TABLE/NODE name]
 
-查看 partitions 分布
+View partition distribution.
 
 ```SQL
-# 查看所有 partitions 
+-- View all partitions
 SHOW PARTITIONS
 
-# 查看指定 table 的 partitions
+-- View partitions for the specified table
 SHOW PARTITIONS ON TABLE [db].table_name
 
-# 查看指定 Node 的 partitions
+-- View partitions on the specified node
 SHOW PARTITIONS ON NODE node_name
 ```
 
 ## SHOW TASKS [TYPE]
 
-查看任务队列
+View the task queue.
 
 ```SQL
-# 查看按类型合并的所有任务
+-- View all tasks grouped by type
 SHOW TASKS
 
-# 查看指定类型的任务列表
-# 仅支持 SHOW TASKS 结果中 type 列的值，例如:
+-- View tasks of the specified type
+-- Only values in the type column of SHOW TASKS results are supported, for example:
 SHOW TASKS flush
 ```
 
-## SHOW CURRENT node
+## SHOW CURRENT NODE
 
-在集群模式gh，通过该命令可查看当前连接对应的节点。  
-注：在单机模式下该命令会返回空。
+In cluster mode, use this statement to view the node associated with the current connection.
+Note: In standalone mode, this statement returns an empty result.
+
+```sql
+SHOW CURRENT NODE
+```
+
+## SHOW GRANTS
+
+View grants for the current user or a specified user or role.
+
+```sql
+SHOW GRANTS
+SHOW GRANTS FOR 'user1'@'127.0.0.1'
+```
+
+## SHOW PRIVILEGES
+
+View the privilege types currently supported by the system.
+
+```sql
+SHOW PRIVILEGES
+```
 
 ## SHOW VERSION
 
-获取 Datalayers 的版本号
+Show the Datalayers version.
 
 ```shell
 > show version
@@ -98,4 +198,12 @@ SHOW TASKS flush
 | 1.0.3   |
 +---------+
 1 row in set (0.003 sec)
+```
+
+## SHOW MIGRATIONS
+
+View resource migration records for nodes after running EXCLUDE NODE or REBALANCE, or after a failover.
+
+```shell
+> show migrations [details]
 ```

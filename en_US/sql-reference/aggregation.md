@@ -1,49 +1,55 @@
+---
+title: "Aggregate Functions"
+description: "An overview of Datalayers aggregate functions. SQL aggregate functions perform calculations on a set of values and return a single result, primarily for statistics and data analysis."
+---
 # Aggregate Functions
 
-聚合函数用于从一组输入值计算单个结果。
+## Overview
 
-## 函数列表
+SQL aggregate functions perform calculations on a set of values and return a single result, primarily for statistics and data analysis.
+
+## Function List
 
 | Function          | Input Type                           | Return Type                          | Description                               |
 | ----------------- | ------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------ |
-| avg(expression)         | 数值类型 | DOUBLE   | 计算表达式结果集的平均值 |
-| bit\_and(expression)    | 数值类型 | 输入类型 | 计算表达式结果集非 null 结果的按位与 |
-| bit\_or(expression)     | 数值类型 | 输入类型 | 计算表达式结果集非 null 结果的按位或 |
-| bit\_xor(expression)    | 数值类型 | 输入类型 | 计算表达式结果集非 null 结果的按位异或 |
-| bool\_and(expression)   | BOOL     | BOOL     | 表达式结果集所有非 null 结果为 true 则返回 true 否则返回 false |
-| bool\_or(expression)    | BOOL     | BOOL     | 表达式结果集任一非 null 结果为 true 则返回 true 否则返回 false |
-| count(expression)       | 任意类型 | INTEGER  | 计算表达式结果集包含 null 结果在内的所有行的行数 |
-| max(expression)         | 数值类型 | 输入类型 | 计算表达式结果集的最大值 |
-| mean(expression)        |          |          | 同 avg |
-| median(expression)      | 数值类型 | 输入类型 | 计算表达式结果集的中位数值 |
-| min(expression)         | 数值类型 | 输入类型 | 计算表达式结果集的最小值 |
-| sum(expression)         | 数值类型 | 输入类型 | 计算表达式结果集的所有值求和 |
-| array\_agg(expression [ORDER BY expression])    | 任意类型 | 输入类型的数组 | 表达式结果集聚合成一个数组输出，如果指定了顺序则按照指定的顺序插入到数组中 |
-| first\_value(expression [ORDER BY expression])  | 任意类型 | 输入类型 | 表达式结果集排序后的第一个结果，如果没有指定顺序则可能返回其中任意一个 |
-| last\_value(expression [ORDER BY expression])   | 任意类型 | 输入类型 | 表达式结果集排序后的最后一个结果，如果没有指定顺序则可能返回其中任意一个 |
+| avg(expression)         | Numeric types | DOUBLE   | The average of the expression results. |
+| bit\_and(expression)    | Numeric types | Input type | The bitwise AND of the non-NULL expression results. |
+| bit\_or(expression)     | Numeric types | Input type | The bitwise OR of the non-NULL expression results. |
+| bit\_xor(expression)    | Numeric types | Input type | The bitwise XOR of the non-NULL expression results. |
+| bool\_and(expression)   | BOOL     | BOOL     | Returns true if all non-NULL expression results are true; otherwise, returns false. |
+| bool\_or(expression)    | BOOL     | BOOL     | Returns true if any non-NULL expression result is true; otherwise, returns false. |
+| count(expression)       | Any type | INTEGER  | Counts all rows in the expression results, including rows with NULL results. |
+| max(expression)         | Numeric types | Input type | The maximum value among the expression results. |
+| mean(expression)        |          |          | Same as `avg`. |
+| median(expression)      | Numeric types | Input type | The median value among the expression results. |
+| min(expression)         | Numeric types | Input type | The minimum value among the expression results. |
+| sum(expression)         | Numeric types | Input type | The sum of all expression results. |
+| array\_agg(expression [ORDER BY expression])    | Any type | Array of input type | Aggregates the expression results into an array. If an order is specified, values are added to the array in that order. |
+| first\_value(expression [ORDER BY expression])  | Any type | Input type | The first result after sorting the expression results. If no order is specified, any result may be returned. |
+| last\_value(expression [ORDER BY expression])   | Any type | Input type | The last result after sorting the expression results. If no order is specified, any result may be returned. |
 
 ::: tip
-当某种数据类型可以隐式转换到聚合函数支持的类型时，会转换并执行。
+If a data type can be implicitly cast to a type supported by an aggregate function, it is cast and the function is executed.
 :::
 
-## 示例
+## Examples
 
 ```SQL
--- 查询 sensor_info 记录的总行数
+-- Count the total number of rows in sensor_info
 SELECT count(*) FROM sensor_info;
 
--- 计算 sn = 20230629 最近7天的平均速度
+-- Calculate the average speed over the last 7 days for sn = 20230629
 SELECT avg(speed) FROM sensor_info WHERE sn = '20230629' and ts > NOW() - interval 7 day;
 
--- 获取最大温度值
+-- Get the maximum temperature
 SELECT max(temperature) FROM weather_data;
 
--- 计算特定设备的总运行时间
+-- Calculate the total runtime for a specific device
 SELECT sum(duration) FROM device_logs WHERE device_id = 'device123';
 
--- 找出特定分组中年龄的中位数
+-- Find the median age in each group
 SELECT median(age) FROM user_profiles GROUP BY user_group;
 
--- 计算 sn = 20230629 最新 speed 的值
+-- Get the latest speed value for sn = 20230629
 SELECT last_value(speed order by ts) FROM sensor_info WHERE sn = '20230629' ;
 ```

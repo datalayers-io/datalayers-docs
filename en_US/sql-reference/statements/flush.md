@@ -1,41 +1,54 @@
-# FLUSH Statement
+---
+title: "FLUSH Statements"
+description: "The FLUSH statement forces memtable data in Datalayers time-series and log engines to be persisted to the storage engine."
+---
+# FLUSH Statements
 
-将指定 table 的 memtable 中数据刷到磁盘上。
+## Overview
 
-## 语法
+The FLUSH statement manages data in Datalayers time-series and log engines by forcing memtable data to be persisted to the storage engine.
 
-### FLUSH TABLE
-
-```SQL
-FLUSH TABLE [db.]table_name
-```
-
-将指定 `table_name` 对应 memtable 中的数据刷到磁盘。
-
-### FLUSH DATABASE
+## Syntax
 
 ```SQL
-FLUSH DATABASE db_name
+FLUSH
+    [TABLE [db.]table_name]
+    | [DATABASE db_name]
+    | [NODE node_name]
+    | [ALL]
+    [SYNC]
 ```
 
-将指定 db_name 中所有 table 对应的 memtable 中数据刷到磁盘上。
+### Description
 
-### FLUSH NODE
+- `SYNC` makes the statement wait for the flush to finish before returning a result.
 
-将指定节点上所有 memtable 数据刷到磁盘上。
+Examples:
+
+### Flush All Memtables for a Specified Table
 
 ```SQL
-FLUSH NODE name
+FLUSH TABLE demo.sx1
 ```
 
-### FLUSH ALL
+### Flush All Memtables for a Specified Database
 
-将所有 table memtable 中的数据刷到磁盘。
+```SQL
+FLUSH DATABASE demo
+```
+
+### Flush All Memtables on a Specified Node
+
+```SQL
+FLUSH NODE 'localhost:8366'
+```
+
+### Flush All Table Memtables
 
 ```SQL
 FLUSH ALL
 ```
 
-## 注意事项
+## Notes
 
-* 所有 `FLUSH` 指定均为异步执行，如需查看进度/状态，请通过 `SHOW` Statement 语句进行查询。
+* If `SYNC` is not specified, `FLUSH` returns immediately and runs asynchronously in the background. To check progress or status, query it with a `SHOW` statement.

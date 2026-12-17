@@ -1,31 +1,32 @@
 ---
 title: "Datalayers Hybrid Cache Hint Guide"
-description: "Control object store cache behavior per query using the hybrid_cache hint."
+description: "Learn how to control hybrid cache usage per query with the hybrid_cache Hint."
 ---
 # Hybrid Cache Hint Guide
 
 ## Overview
 
-Datalayers uses a Hybrid Cache (memory + disk cache) to cache Parquet file data and object metadata from object stores, accelerating queries. However, in some scenarios, bypassing the cache is desirable. The `hybrid_cache` hint temporarily disables the hybrid cache for an individual query.
+Once hybrid caching is enabled in the Datalayers configuration file, queries use Hybrid Cache (a combination of memory and disk caching) by default. In some cases, such as a one-time analytical query on non-hot data, bypassing the cache is preferable. The `hybrid_cache` Hint controls whether an individual query uses the hybrid cache.
 
 ## Syntax
 
 ```sql
--- Disable cache for the current query
+-- Disable caching (the current query bypasses Hybrid Cache)
 SELECT /*+ SET_VAR(hybrid_cache=off) */ * FROM t;
 
--- Explicitly enable cache (default behavior, no need to set). Note: Hybrid Cache must be configured in the config file for it to actually take effect
+-- Explicitly enable caching (the default behavior)
+-- Note: this takes effect only if Hybrid Cache is enabled in the configuration file
 SELECT /*+ SET_VAR(hybrid_cache=on) */ * FROM t;
 ```
 
-Supported values (case insensitive):
+Supported values are case-insensitive:
 
 | Value | Meaning |
-|-------|---------|
-| `on` or `1` | Enable cache (default) |
-| `off` or `0` | Disable cache |
+| :----------- | :--------------- |
+| `on` or `1` | Enable caching (default) |
+| `off` or `0` | Disable caching |
 
-Can be combined with other hints:
+It can be combined with other hints:
 
 ```sql
 SELECT /*+ SET_VAR(parallel_degree=4), SET_VAR(hybrid_cache=off) */ * FROM t;
@@ -33,20 +34,19 @@ SELECT /*+ SET_VAR(parallel_degree=4), SET_VAR(hybrid_cache=off) */ * FROM t;
 
 ## Use Cases
 
-- **Benchmarking after cache warm-up**: compare cached vs. non-cached query performance
-- **Debugging cache issues**: disable cache to verify data consistency when suspecting stale cache entries
-- **Large scan queries**: when a single query would evict hot data from the cache, temporarily disable it
+- **Benchmarking after cache warm-up**: Compare performance with cache hits and with cache bypassed.
+- **Large scans**: Temporarily disable caching when a query scans far more data than the cache can hold and may frequently evict hot data.
 
 ## Verification
 
-Use `EXPLAIN` or `EXPLAIN ANALYZE` to inspect the physical plan output for the hybrid cache state:
+Use `EXPLAIN` or `EXPLAIN ANALYZE` to inspect the physical execution plan and confirm the Hybrid Cache state:
 
 ```sql
 -- If Hybrid Cache is configured, the PartitionScanExec operator shows hybrid_cache=on
 EXPLAIN SELECT * FROM t;
 
--- If Hybrid Cache is not configured, or disabled by hint, the PartitionScanExec operator shows hybrid_cache=off
+-- If Hybrid Cache is not configured, or the hint disables it, PartitionScanExec shows hybrid_cache=off
 EXPLAIN SELECT /*+ SET_VAR(hybrid_cache=off) */ * FROM t;
 ```
 
-> **Note**: If Hybrid Cache is not configured at startup (`object_store.file_cache` and `object_store.metadata_cache` are both empty), the output always shows `hybrid_cache=off` regardless of the hint value.
+> **Note**: If Hybrid Cache was not configured when Datalayers started (both `object_store.file_cache` and `object_store.metadata_cache` are empty), the output shows `hybrid_cache=off` regardless of the Hint setting.

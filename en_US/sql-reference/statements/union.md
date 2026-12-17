@@ -1,16 +1,22 @@
+---
+title: "Union Statement"
+description: "The UNION statement combines the results of two SELECT statements into one result set. Each SELECT statement must return the same number of columns, and the corresponding columns must have compatible data types."
+---
 # Union Statement
 
-UNION 语句用来合并两个 SELECT 语句的结果，将两个结果集拼接称一个结果集。使用 UNION 时，每个 SELECT 语句必须具有相同数量的列，且对应列的数据类型必须互相兼容。
+## Overview
 
-## 示例
+The UNION statement combines the results of two SELECT statements into one result set. Each SELECT statement must return the same number of columns, and the corresponding columns must have compatible data types.
+
+## Examples
 
 ```sql
--- 使用单个 Union
+-- Use a single UNION
 SELECT ts, value, flag FROM t1
 UNION 
 SELECT ts, value, flag FROM t2
 
--- 使用多个 Union
+-- Use multiple UNION clauses
 SELECT ts, value, flag FROM t1
 UNION 
 SELECT ts, value, flag FROM t2

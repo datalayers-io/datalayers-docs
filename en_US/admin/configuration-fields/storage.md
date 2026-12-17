@@ -1,153 +1,108 @@
-# Storage
+---
+title: "Storage Configuration"
+description: "Configure Datalayers local storage, FDB, object storage (S3/Azure/GCS), and caches to optimize storage performance and cost."
+---
+# Storage Configuration
 
-The `storage` section configures various storage components and caching mechanisms within Datalayers. These configurations control how data is cached in memory, on disk, and stored across different backends like local storage, FoundationDB, and object stores (S3, Azure, GCS).
+The `storage` section configures Datalayers storage components and caches. These settings control memory and disk caching and storage in different backends, such as local storage, FDB, and object storage (S3, Azure, GCS).
 
-## File Meta Memory Cache
+```toml
+# The configurations of storage.
+[storage]
+# The namespace is the path prefix that used to store all data
+# Default: "DL".
+# namespace = "DL"
 
-- **`file_meta_cache.memory.capacity`**:  
-  Sets the memory cache size for file metadata.  
-  - `0`: Disables the memory cache.  
-  - **Default**: `"512MB"`.
+# Global rate limit per second for object store uploading.
+# Setting to 0 to disable rate limit
+# Default: "0MB".
+# write_rate_limit = "5MB"
 
-- **`file_meta_cache.memory.shards`**:  
-  Specifies the number of shards for the memory cache. More shards can improve performance by reducing contention. However, too many shards may introduce overhead.  
-  - **Default**: `16`.
+# Metadata storage path in standalone mode
+[storage.meta.standalone]
+# Storage path relative to `base_dir`. Specify an absolute path to store data elsewhere
+# Default: "meta".
+# path = "meta"
 
-## File Meta Disk Cache
+# Metadata storage configuration in cluster mode
+[storage.meta.cluster]
+# Path to the `fdb.cluster` connection configuration file; relative paths are not supported
+# Default: "/etc/foundationdb/fdb.cluster" on linux system.
+# cluster_file = "/etc/foundationdb/fdb.cluster"
 
-This configuration handles caching of file metadata on disk, but it is not applicable in standalone mode.
+# Object storage configuration
+[storage.object_store]
+# Global default object storage service. When a new table does not specify `storage_type` in its table options,
+# this setting determines the default file storage service
+# Supported values (case-insensitive):
+# - s3.
+# - azure.
+# - gcs.
+# - local (only working in standalone mode)
+# - fdb (only working in cluster)
+# Default: `local` in standalone mode, `fdb` in cluster mode
+# default_storage_type = ""
 
-- **`file_meta_cache.disk.capacity`**:  
-  Sets the disk cache capacity for file metadata.  
-  - `0`: Disables disk cache.  
-  - **Default**: `"1GB"`.
+# Local object storage path (standalone mode only).
+[storage.object_store.local]
+# Storage path relative to `base_dir`. Specify an absolute path to store data elsewhere
+# Default: "data"
+# path = "data"
 
-- **`file_meta_cache.disk.path`**:  
-  The directory where the disk cache will be stored.  
-  - **Default**: `"/var/lib/datalayers/meta_cache"`.
+# Fdb object storage service (cluster mode only)
+[storage.object_store.fdb]
+# Path to the `fdb.cluster` connection configuration file; relative paths are not supported
+# cluster_file = "/etc/foundationdb/fdb.cluster"
 
-- **`file_meta_cache.disk.block_size`**:  
-  Defines the block size of the disk cache.  
-  - **Default**: `"64MB"`.
+# Uploading rate limit per second.
+# Default: "5MB".
+write_rate_limit = "2MB"
 
-- **`file_meta_cache.disk.shards`**:  
-  Specifies the number of shards for the disk cache. Similar to memory cache, this reduces contention but may introduce overhead with many shards.  
-  - **Default**: `16`.
+# S3 object storage service
+# Supports `virtual-hosted–style` and `path-style` URL access
+# When `virtual-hosted–style` is true, the bucket name is part of the URL domain, for example: https://bucket-name.s3.region-code.amazonaws.com，
+# Otherwise the bucket name follows the first URI separator, for example: https://s3.region-code.amazonaws.com/bucket-name
+# [storage.object_store.s3]
+# bucket = "datalayers"
+# access_key = "PLEASE_CHANGE_ME"
+# secret_key = "PLEASE_CHANGE_ME"
+# endpoint = "https://bucket-name.s3.region-code.amazonaws.com"
+# region = "region-code"
+# write_rate_limit = "0MB"
+# virtual_hosted_style = true
 
-- **`file_meta_cache.disk.reclaimers`**:  
-  Number of threads that reclaim unused or less frequently accessed cache entries. High values can increase CPU usage.  
-  - **Default**: `8`.
+# [storage.object_store.azure]
+# container = "datalayers" # you can customize this value
+# account_name = "PLEASE CHANGE ME"
+# account_key = "PLEASE CHANGE ME"
+# endpoint = "PLEASE CHANGE ME"
+# write_rate_limit = "0MB"
 
-- **`file_meta_cache.disk.recover_concurrency`**:  
-  Controls the number of threads used for recovery processes, affecting recovery speed.  
-  - **Default**: `2`.
+# [storage.object_store.gcs]
+# bucket = "datalayers" # you can customize this value
+# scope = "PLEASE CHANGE ME"
+# credential_path = "PLEASE CHANGE ME"
+# endpoint = "PLEASE CHANGE ME"
+# write_rate_limit = "0MB"
 
-## File Data Memory Cache
+[storage.object_store.metadata_cache]
+# Cache object storage file metadata for fast retrieval
+# Object storage metadata is small; 256MB is recommended
+# Default: "0MB"
+memory = "256MB"
 
-- **`file_cache.memory.capacity`**:  
-  Configures the memory cache size for file data.  
-  - `0`: Disables the memory cache.  
-  - **Default**: `"512MB"`.
+[storage.object_store.file_cache]
+# Cache object storage file contents in memory to accelerate reads
+# Configure according to server resources
+# Default: "0MB"
+memory = "1024MB"
 
-- **`file_cache.memory.shards`**:  
-  Sets the number of shards for the memory cache.  
-  - **Default**: `16`.
+# Cache object storage file contents on local disk to accelerate reads
+# Configure according to server resources
+# Default: "0GB"
+disk = "20GB"
 
-## File Data Disk Cache
-
-This section manages caching of file data on disk, which is also disabled in standalone mode.
-
-- **`file_cache.disk.capacity`**:  
-  Specifies the disk cache capacity for file data.  
-  - **Default**: `"10GB"`.
-
-- **`file_cache.disk.path`**:  
-  The directory where the file data disk cache will be stored.  
-  - **Default**: `"/var/lib/datalayers/file_cache"`.
-
-- **`file_cache.disk.block_size`**:  
-  Sets the block size for disk cache operations.  
-  - **Default**: `"64MB"`.
-
-- **`file_cache.disk.buffer_threshold`**:  
-  The buffer size threshold to be used during file cache operations.  
-  - **Default**: `"128MB"`.
-
-- **`file_cache.disk.compression`**:  
-  The compression algorithm for disk cache data. Options include `"zstd"`, `"lz4"`, or `"none"`. Compression can reduce disk usage but increases computational overhead.  
-  - **Default**: `"none"`.
-
-- **`file_cache.disk.shards`**:  
-  Specifies the number of shards for the disk cache.  
-  - **Default**: `16`.
-
-- **`file_cache.disk.reclaimers`**:  
-  Number of threads used for reclaiming cache space.  
-  - **Default**: `8`.
-
-- **`file_cache.disk.recover_concurrency`**:  
-  Controls the concurrency level for recovering file cache data.  
-  - **Default**: `4`.
-
-## Local Storage
-
-- **`local.path`**:  
-  Sets the directory where files are stored for local storage.  
-  - **Default**: `"/var/lib/datalayers/storage"`.
-
-## FoundationDB-Backed Storage
-
-Datalayers integrates with FoundationDB for key-value storage, and the following settings configure this connection.
-
-- **`fdb.cluster_file`**:  
-  The path to the FoundationDB cluster file, which clients and servers use to connect to a cluster.  
-  - **Default**: `"/etc/foundationdb/fdb.cluster"`.
-
-- **`fdb.namespace`**:  
-  Specifies the namespace used to isolate key-values within FoundationDB for Datalayers.  
-  - **Default**: `"DL"`.
-
-- **`fdb.max_flush_speed`**:  
-  The maximum speed limit for flushing data to FoundationDB, specified per second.  
-  - **Default**: `"5MB"`.
-
-## S3 Object Store
-
-This section configures Datalayers to use Amazon S3 as a storage backend.
-
-- **`object_store.s3.bucket`**:  
-  The S3 bucket name where data is stored.  
-- **`object_store.s3.access_key`**:  
-  The S3 access key used for authentication.  
-- **`object_store.s3.secret_key`**:  
-  The secret key for S3 authentication.  
-- **`object_store.s3.endpoint`**:  
-  The endpoint URL of the S3-compatible service.  
-- **`object_store.s3.region`**:  
-  Specifies the region for the S3 bucket.
-
-## Azure Object Store
-
-Datalayers can also store data in Microsoft Azure's object storage.
-
-- **`azure.container`**:  
-  The Azure container name for data storage.  
-- **`azure.account_name`**:  
-  The account name for Azure authentication.  
-- **`azure.account_key`**:  
-  The account key for Azure authentication.  
-- **`azure.endpoint`**:  
-  The Azure service endpoint.
-
-## Google Cloud Storage (GCS)
-
-Google Cloud Storage (GCS) is another supported object storage backend.
-
-- **`gcs.bucket`**:  
-  The GCS bucket name for data storage.  
-- **`gcs.scope`**:  
-  The scope of GCS services used.  
-- **`gcs.credential_path`**:  
-  The path to the credentials file for accessing GCS.  
-- **`gcs.endpoint`**:  
-  The GCS endpoint URL for access.
+# Storage path relative to `base_dir`. Specify an absolute path to store data elsewhere
+# Default: "cache/file"
+path = "cache/file"
+```

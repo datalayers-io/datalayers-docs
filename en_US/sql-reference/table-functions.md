@@ -17,7 +17,7 @@ The argument forms, supported data types, restrictions, and examples for each fu
 
 ## generate_series
 
-`generate_series` generates values from `start` through `end`, including `end`. It returns a column named `value`, and that column is never `NULL`.
+`generate_series` generates values from `start` through `end`, including `end`. It returns a column named `value`.
 
 ### generate_series Argument Forms
 
@@ -279,9 +279,3 @@ FROM range(0, 10);
 
 SELECT count(*) FROM range_sink;
 ```
-
-## Related Documentation
-
-- Learn the complete query syntax: [SELECT](./statements/select.md)
-- Learn how to write query results into a table: [INSERT](./statements/insert.md)
-- Learn about CTEs and joins: [CTE](./statements/cte.md), [JOIN](./statements/join.md)

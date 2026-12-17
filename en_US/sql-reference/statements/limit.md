@@ -1,32 +1,38 @@
+---
+title: "Limit Statement"
+description: "In SQL, the LIMIT clause restricts the number of records returned by a query. This is especially useful when working with large datasets because it reduces data transfer and can improve query response time. For example, LIMIT can return the first 10 records from a large result set."
+---
 # Limit Statement
 
-LIMIT 子句在 SQL 中用于限制由查询返回的记录数，这在处理大量数据时特别有用，因为它可以减少数据的传输量，提高查询响应时间。例如，从一个大的记录集中获取前 10 条记录以返回。
+## Overview
 
-`LIMIT` 子句在 SQL 中用于限制由查询返回的记录数，这在处理大量数据时特别有用，因为它可以减少数据的传输量，提高查询响应时间。例如，从一个大的记录集中获取前 10 条记录以返回。`LIMIT` 子句经常与 `OFFSET` 子句一起使用，以指定从哪一行开始获取数据。这在实现分页功能时非常有用。
+In SQL, the LIMIT clause restricts the number of records returned by a query. This is especially useful when working with large datasets because it reduces data transfer and can improve query response time. For example, LIMIT can return the first 10 records from a large result set.
 
-## 语法
+In SQL, the `LIMIT` clause restricts the number of records returned by a query. This is especially useful with large datasets because it reduces data transfer and can improve query response time. For example, LIMIT can return the first 10 records from a large result set. `LIMIT` is often used with `OFFSET` to specify the row from which to start retrieving data, which is useful for pagination.
+
+## Syntax
 
 ```sql
 SELECT column1, column2, ...
 FROM table_name
 LIMIT number;
 
---`start` 是从查询结果中开始返回记录的偏移量。第一条记录的偏移量是 0（而不是 1）。
+-- `start` is the offset of the first record to return from the query results. The first record has an offset of 0, not 1.
 SELECT column1, column2, ...
 FROM table_name
 LIMIT number OFFSET start;
 ```
 
-## 示例
+## Examples
 
 ```sql
---跳过前 5 条记录，从第 6 条记录开始获取 5 条记录
+-- Skip the first 5 records and return 5 records starting with the sixth
 SELECT * FROM products
 LIMIT 5 OFFSET 5;
 ```
 
 ::: tip
 
-- 使用 `LIMIT`（和 `OFFSET`）时，最好明确指定排序顺序，使用 `ORDER BY` 子句，以确保结果的一致性和预期性。
-- 过度使用 `OFFSET` 可能会导致性能问题，特别是当偏移量非常大时，因为数据库需要读取所有位于偏移量之前的记录然后才能返回所需的结果集。
+- When using `LIMIT` (and `OFFSET`), specify the sort order with `ORDER BY` to ensure consistent, predictable results.
+- Excessive use of `OFFSET` can cause performance problems, especially for large offsets, because the database must read all records preceding the offset before returning the requested result set.
 :::

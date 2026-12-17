@@ -1,51 +1,70 @@
-# Time-series Table Engine
+---
+title: "Time-series Table Engine Guide"
+description: "Guide to the Datalayers time-series table engine, a high-performance storage and compute engine designed for time-series workloads, with efficient writes, fast queries, and high compression."
+---
+# Time-series Table Engine Guide
 
-时序表引擎是为时序场景设计的存储与计算引擎，具有高效写入、高效查询、高效压缩等特性，同时提供基于时序场景的计算函数, 适用于车联网、工业、能源、监控、APM等场景。
-本页面以及子页面所介绍功能均为 `时序引擎` 相关的的内容，不包括其他引擎。
+## Overview
 
-## 创建表
+The time-series table engine is a storage and compute engine designed for time-series workloads. It provides efficient writes, fast queries, and high compression, and includes functions for time-series processing. It is suitable for connected vehicles, industrial IoT, energy monitoring, application performance monitoring (APM), and other workloads with large volumes of time-series data.
 
-**语法如下：**  
+## Create a Table
 
 ```SQL
-CREATE TABLE [IF NOT EXISTS] [database.]table_name 
+CREATE TABLE [IF NOT EXISTS] [database.]table_name
 (
-    name1 type1 [ DEFAULT default_expr ],
-    name2 type2 [ DEFAULT default_expr ] ,
+    name1 TIMESTAMP [ DEFAULT default_expr ],
+    name2 type [ DEFAULT default_expr ],
+    name3 type [ DEFAULT default_expr ],
     ...
-    TIMESTAMP KEY (expr),
+    TIMESTAMP KEY (name1),
+    [ PRIMARY KEY (name1, ...) ],
     ...
 )
-PARTITION BY HASH(column_name) PARTITIONS 2
+PARTITION BY HASH(column_list) PARTITIONS 2
 [ENGINE=TimeSeries]
-[ WITH ( [ key = value] [, ... ] ) ] 
+[ WITH ( [ key = value] [, ... ] ) ]
 ```
 
-**说明**  
+**Description**
 
-* TIMESTAMP KEY: 用户必须指定唯一的 `TIMESTAMP KEY`，TIMESTAMP KEY 字段必须为 `TIMESTAMP` 类型。
-* ENGINE: 用于指定表引擎，时序引擎为: TimeSeries。
-* PARTITION: 在时序引擎中，一般将数据源唯一标识作为 partition key，并通过  PARTITIONS 设置分区数量(合理的设计分区数量有利于提升性能)。
-* 创建表时可以通过`WITH`参数对表进行配置。  
+* **TIMESTAMP KEY**: You must specify a unique `TIMESTAMP KEY`, and the TIMESTAMP KEY column must be of type `TIMESTAMP`.
+* **PRIMARY KEY**: You can specify a PRIMARY KEY. It must include the TIMESTAMP KEY and is used to determine data uniqueness.
+* **PARTITION**:
+  * **BY** partitions data by the specified columns.
+  * **HASH** computes a HASH value for the specified columns in order and uses the result to determine the partition. HASH is currently the only supported algorithm.
+  * **column_list** must be a subset or the full set of columns in `PRIMARY KEY` other than the `TIMESTAMP KEY` column, if a `PRIMARY KEY` is specified.
+  * **PARTITIONS** specifies the number of partitions. [Choosing an appropriate number of partitions](../../development-guide/high-performance-ingestion.md#partition-count) helps improve performance.
+* **ENGINE**: Specifies the table engine. If omitted, the TimeSeries engine is used by default.
+* **WITH**: Specifies table options.
 
-|  Name                      | Description                                                                                                                |  
-|  ------------------------  |-------------------------------------------------------------------------------------------------------------------------   |  
-|  TTL                       | 数据文件的过期时间，超过该时间的文件将被自动删除，缺省值为 `0`，表示永不过期 。支持时间单位：m（分钟）、h（小时）、d（天）           |  
-|  MEMTABLE_SIZE             | 每个 `partition` 内存中缓存的数据大小，缺省值为 `256MiB`。支持单位：MiB、GiB                                                       |  
-|  FLUSH_INTERVAL            | 每间隔多长时间自动将内存数据持久化到文件中，缺省值为`1d`。如关闭则设置为`0`。支持单位：m（分钟）、h（小时）、d（天）                                    |  
-|  FLUSH_ON_EXIT             | 程序退出前是否将未落盘的 memtable 持久化到存储中，缺省值为`true` |
-|  MAX_ROW_GROUP_LENGTH      | 数据文件中单个 Row Group 存放的最大行数，缺省值为：`1000000`                                                                     |  
-|  COMPRESSION               | 用于设置持久化文件的压缩方式。缺省值为：`ZSTD(1)`, 目前支持以下选项：UNCOMPRESSED、SNAPPY、LZO、BROTLI、LZ4、ZSTD(level)、LZ4_RAW                  |  
-| ENCRYPTION_KEY | Table data encryption key (DEK) for Parquet files. Unset by default, leaving file encryption disabled. Accepts 32 or 64 hexadecimal characters for a 16-byte or 32-byte key. All columns and the file footer share this key; separate column keys are not supported. Set at table creation only; setting or replacing it through ALTER is not supported. See [File Encryption and Decryption](../../security/encryption/data-at-rest-encryption.md) for usage and scope. |
-|  UPDATE_MODE               | 写入重复数据时的处理方式，目前仅支持：`Overwrite`                                                                                   |  
-|  STORAGE_TYPE              | 持久化文件存储类型，standalone 模式下默认为：`LOCAL`。集群模式下支持：S3、FDB 两种类型 |  
-|  COMPACT_WINDOW            | Compaction 的窗口大小，缺省值为：`1d`，支持单位：d（天），h（小时） |
-|  COMPACT_MAX_ACTIVE_FILES  | 活跃窗口的可合并 Parquet 文件个数，大于这个值时，会触发活跃窗口 Compaction，缺省值为：`10`，文件级别过大或文件大小过大的不累加到可合并个数 |
-|  COMPACT_MAX_FILE_SIZE     | 可合并文件的最大尺寸，缺省值为：`300MiB`，支持单位：B、KiB、MiB、GiB、TiB、PiB。 此设置表示当待合并文件大小超过时，不再合并这个文件，注意这个值不是对目标文件的强制大小限制，允许出现合并结果文件大小大于此设置。    |
-|  COMPACT_TIME              | 非活跃窗口合并的工作时间，缺省值为当前系统设置时区的 `02:00~06:00`。支持 UTC 时区设置形式如： UTC,02:00\~06:00  支持多时间窗口设置形式如： UTC,02:00\~04:00,13:00\~15:00，不允许多个时间窗口重叠，允许时间跨凌晨如：23:00\~02:00 |
-|  COMPACT_MODE              | Compaction 支持的模式，缺省值为：`[COMPACT,TTL]`，支持选项：COMPACT,TTL,Delta，可以组合使用。当组合多个选项时，需以'[]'括起来，中间以英文逗号分隔，例如: `[COMPACT,TTL,Delta]`。如需关闭 Compaction，则指定为 Disable  |
+*Note: After a table is created, its TIMESTAMP KEY, PARTITION, and PRIMARY KEY cannot be changed.*
 
-**示例**
+### Supported Table Options
+
+| Name | Description |
+| --- | --- |
+| TTL | Expiration time for data files. Files older than this value are deleted automatically. The default is `0`, which means files never expire. Supported units: m (minutes), h (hours), d (days). |
+| MEMTABLE_SIZE | Amount of data cached in each partition memtable. The default is `128MiB`. Supported units: MiB, GiB. |
+| MAX_MEMTABLE_SIZE | Maximum memory available to each partition memtable. This value must be greater than `MEMTABLE_SIZE`; the default is three times the value of `MEMTABLE_SIZE`. Supported units: MiB, GiB. |
+| FLUSH_INTERVAL | Interval at which in-memory data is automatically persisted to files. The default is `1d`. Set to `0` to disable. Supported units: m (minutes), h (hours), d (days). |
+| FLUSH_ON_EXIT | Whether to persist memtable data that has not been written to disk before the process exits. The default is `true`. |
+| BACKFILL_TIME_WINDOW | Time window in which historical data can be backfilled. The default is `30d`. Supported units: h (hours), d (days). Calculated independently for each partition and takes effect only after a memtable is persisted. The window is refreshed after each memtable persistence. If `TTL` is also configured, the smaller value applies. For example, if the maximum timestamp in a partition's memtable at persistence is 2025-06-30 11:29:46, `TTL=10d`, and `BACKFILL_TIME_WINDOW=30d`, the earliest permitted backfill time is 2025-06-20 11:29:46. |
+| MAX_ROW_GROUP_LENGTH | Maximum number of rows in a single Row Group in a data file. The default is `1000000`. |
+| COMPRESSION | Compression method for persisted files. The default is `ZSTD(1)`. Supported options: UNCOMPRESSED, SNAPPY, LZO, BROTLI, LZ4, ZSTD(level), LZ4_RAW. |
+| ENCRYPTION_KEY | Table-level data encryption key (DEK) for storage encryption. Unset by default, which means encryption is disabled. Accepts 32 or 64 hexadecimal characters, representing a 16-byte or 32-byte key. Can only be set when creating the table; it cannot be set or changed with ALTER. See [File Encryption and Decryption](../../security/encryption/data-at-rest-encryption.md) for details about usage and encryption scope. |
+| UPDATE_MODE | Handling of duplicate data on write. Supports `Overwrite` and `Append`; the default is `Append`. `Append` offers better performance but currently does not support updates or deletes. |
+| STORAGE_TYPE | Storage type for persisted files. The default in standalone mode is `LOCAL`. Supported object storage services include S3 and FDB. |
+| COMPACT_WINDOW | Compaction window size. The default is `1d`. Supported units: d (days), h (hours). |
+| COMPACT_MAX_ACTIVE_FILES | Number of Parquet files in an active window that can be compacted. Active-window compaction is triggered when this value is exceeded. The default is `10`. Files that are too large in level or size are not counted toward the number of files eligible for compaction. |
+| COMPACT_MAX_FILE_SIZE | Maximum size of a file eligible for compaction. The default is `300MiB`. Supported units: B, KiB, MiB, GiB, TiB, PiB. A file larger than this threshold is no longer compacted. This is not a strict size limit on the output file; a compaction result can exceed this value. |
+| COMPACT_TIME | Work schedule for compacting inactive windows. The default is `02:00~06:00` in the system time zone. UTC can be specified, for example, `UTC,02:00~06:00`. Multiple windows are supported, for example, `UTC,02:00~04:00,13:00~15:00`. Windows cannot overlap, but can cross midnight, for example, `23:00~02:00`. |
+| COMPACT_MODE | Compaction modes. The default is `[COMPACT,TTL]`. Supported options are COMPACT, TTL, and Delta, which can be combined. Enclose multiple options in square brackets and separate them with commas, for example, `[COMPACT,TTL,Delta]`. Specify `Disable` to turn off compaction. |
+| ENABLE_LAST_CACHE | Whether to cache the latest data points. The default is `false`. Enabling this option can greatly improve performance for queries that retrieve the latest value of a data point. |
+
+### Example 1
+
+Specify `ts` as the TIMESTAMP KEY, partition by `sn`, and create 6 partitions.
 
 ```SQL
 CREATE TABLE sensor_info (
@@ -54,64 +73,81 @@ CREATE TABLE sensor_info (
      speed DOUBLE,
      temperature REAL,
      TIMESTAMP KEY (ts)
-) 
+)
 PARTITION BY HASH(sn) PARTITIONS 6
 ENGINE=TimeSeries
 WITH (ttl='7d', memtable_size='512MiB')
 ```
 
-## 修改表
+### Example 2
+
+Specify `ts` as the TIMESTAMP KEY, `ts`, `sn`, and `zone` as the PRIMARY KEY, and partition by `zone` with 2 partitions.
 
 ```SQL
--- add a new column with name "k" to the table "INT", it will be filled with the default value NULL
-ALTER TABLE sensor_info ADD COLUMN k INT;
--- add a new column with name "l" to the table INT, it will be filled with the default value 10
-ALTER TABLE sensor_info ADD COLUMN l INTEGER DEFAULT 10;
-
--- drop the column "k" from the table integers
-ALTER TABLE integers DROP COLUMN k;
-
--- set value for table options 
-ALTER TABLE integers MODIFY  OPTIONS ttl='10d', memtable_size='64M';
+CREATE TABLE sensor_info (
+     ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     sn INT64 NOT NULL,
+     zone string,
+     speed DOUBLE,
+     temperature REAL,
+     TIMESTAMP KEY (ts)
+     PRIMARY KEY (ts, sn, zone)
+)
+PARTITION BY HASH(zone) PARTITIONS 2
 ```
 
-## 数据写入
+## Modify a Table
 
 ```SQL
--- 指定列名写入数据
+-- Add a new column named "k" to the "INT" table. Its value is set to the default NULL.
+ALTER TABLE sensor_info ADD COLUMN k INT;
+-- Add a new column named "l" to the INT table. Its value is set to the default 10.
+ALTER TABLE sensor_info ADD COLUMN l INTEGER DEFAULT 10;
+
+-- Drop column "k" from the integers table.
+ALTER TABLE integers DROP COLUMN k;
+
+-- Set table options.
+ALTER TABLE integers MODIFY OPTIONS ttl='10d', memtable_size='64M';
+```
+
+## Write Data
+
+```SQL
+-- Insert data by specifying column names.
 INSERT INTO table_name (column1,column2,column3,...) VALUES (value1,value2,value3,...);
 ```
 
-**示例**
+**Example**
 
 ```SQL
-INSERT INTO sensor_info (sn, speed, temperature) VALUES 
-(1, 23, 360), 
+INSERT INTO sensor_info (sn, speed, temperature) VALUES
+(1, 23, 360),
 (2, 23, 360)
 ```
 
-## 数据查询  
+## Query Data
 
-查询sn = 202301 最近七天的 speed 数据。
+Query speed data from the last seven days for `sn = 202301`.
 
 ```SQL
-SELECT speed,temperature FROM sensor_info 
-WHERE 
+SELECT speed,temperature FROM sensor_info
+WHERE
 sn = 1 and ts > NOW() - interval 7 day;
 ```
 
-## 删除表
+## Drop a Table
 
 ```SQL
 DROP TABLE [IF EXISTS] [db_name.]tb_name
 ```
 
-注意：删除表同时会删除表中所有数据，请谨慎操作。
+Note: Dropping a table also deletes all of its data. Use this statement with caution.
 
-## 限制
+## Limitations
 
-* TABLE ENGINE 设置后不可修改  
-* PARTITION 设置后不可修改  
-* PARTITION KEY 不能为 REAL、DOUBLE 类型
-* TIMESTAMP KEY 设置后不可修改
-* 字段类型设置后不可修改
+* The table engine cannot be changed after it is set.
+* The partition configuration cannot be changed after it is set.
+* The partition key cannot be of type REAL or DOUBLE.
+* The TIMESTAMP KEY cannot be changed after it is set.
+* Column data types cannot be changed after they are set.

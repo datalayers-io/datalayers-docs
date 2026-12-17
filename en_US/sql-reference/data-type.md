@@ -1,69 +1,79 @@
 ---
-title: "数据类型参考手册"
-description: "Datalayers SQL 数据类型参考，包括标量类型、向量类型，以及 ARRAY、STRUCT 等复杂类型的语法、示例和使用约束。"
+title: "Data Types Reference"
+description: "Reference for Datalayers SQL data types, including scalar, vector, and complex types such as ARRAY and STRUCT, with syntax, examples, and usage constraints."
 ---
 
-# 数据类型参考手册
+# Data Types Reference
 
-## 概述
+## Overview
 
-Datalayers SQL 支持标量数据类型、嵌套数据类型、向量数据类型等。
+Datalayers SQL supports scalar, nested, and vector data types.
 
 ## Numeric Types
 
-| 类型名称 | 别名 | 备注 |
+| Type | Aliases | Notes |
 | --- | --- | --- |
-| INT8 | TINYINT | 单字节整数，范围 `[-128, 127]` |
-| INT16 | SMALLINT | 双字节整数，范围 `[-32768, 32767]` |
-| INT32 | INT | 四字节整数，范围 `[-2^31, 2^31-1]` |
-| INT64 | BIGINT | 八字节整数，范围 `[-2^63, 2^63-1]` |
-| UINT8 | TINYINT UNSIGNED | 无符号单字节整数，范围 `[0, 255]` |
-| UINT16 | SMALLINT UNSIGNED | 无符号双字节整数，范围 `[0, 2^16-1]` |
-| UINT32 | INT UNSIGNED | 无符号四字节整数，范围 `[0, 2^32-1]` |
-| UINT64 | BIGINT UNSIGNED | 无符号八字节整数，范围 `[0, 2^64-1]` |
-| FLOAT16 | - | 半精度浮点数（2 字节） |
-| FLOAT32 | FLOAT、REAL | 单精度浮点数（4 字节） |
-| FLOAT64 | DOUBLE | 双精度浮点数（8 字节） |
+| INT8 | TINYINT | 1-byte integer in the range `[-128, 127]` |
+| INT16 | SMALLINT | 2-byte integer in the range `[-32768, 32767]` |
+| INT32 | INT | 4-byte integer in the range `[-2^31, 2^31-1]` |
+| INT64 | BIGINT | 8-byte integer in the range `[-2^63, 2^63-1]` |
+| UINT8 | TINYINT UNSIGNED | 1-byte unsigned integer in the range `[0, 255]` |
+| UINT16 | SMALLINT UNSIGNED | 2-byte unsigned integer in the range `[0, 2^16-1]` |
+| UINT32 | INT UNSIGNED | 4-byte unsigned integer in the range `[0, 2^32-1]` |
+| UINT64 | BIGINT UNSIGNED | 8-byte unsigned integer in the range `[0, 2^64-1]` |
+| FLOAT16 | - | Half-precision floating-point number (2 bytes) |
+| FLOAT32 | FLOAT, REAL | Single-precision floating-point number (4 bytes) |
+| FLOAT64 | DOUBLE | Double-precision floating-point number (8 bytes) |
 | [DECIMAL](./decimal.md) | DEC, NUMERIC | Exact fixed-point number with precision up to 76 |
 
 ## Date/Time Types
 
-| 类型 | 说明 |
+| Type | Description |
 | --- | --- |
-| TIMESTAMP | `TIMESTAMP(precision)`，`precision` 可选 `0`、`3`、`6`、`9`，分别表示秒、毫秒、微秒、纳秒。默认精度为毫秒。 |
-| DATE | 32 位日期值 |
-| TIME | 64 位时间值 |
+| TIMESTAMP | `TIMESTAMP(precision)`, where `precision` can be `0`, `3`, `6`, or `9`, representing seconds, milliseconds, microseconds, or nanoseconds, respectively. The default precision is milliseconds. |
+| DATE | 32-bit date value |
+| TIME | 64-bit time value |
 
 ## Boolean Types
 
-| 类型 | 别名 | 说明 |
+| Type | Alias | Description |
 | --- | --- | --- |
-| BOOLEAN | BOOL | 逻辑布尔值，`true` 或 `false` |
+| BOOLEAN | BOOL | Logical Boolean value: `true` or `false` |
 
-## Character and Binary Types
+## Character Types
 
-| 类型 | 说明 |
+| Type | Description |
 | --- | --- |
-| STRING | UTF-8 字符串 |
-| BINARY | 二进制数据，最大长度 4 MB |
+| STRING | UTF-8 string |
+
+## Binary Types
+
+| Type | Description |
+| --- | --- |
+| BINARY | Binary data, up to 4 MB |
 
 ## Vector Type
 
-| 类型 | 说明 |
+| Type | Description |
 | --- | --- |
-| VECTOR | `VECTOR(dim)`，其中 `dim` 表示向量维度，取值范围为 `[1, 16383]` |
+| VECTOR | `VECTOR(dim)`, where `dim` is the vector dimension in the range `[1, 16383]` |
 
-## 嵌套数据类型
+## Nested Data Types
+
+| Type | Description |
+| --- | --- |
+| ARRAY | `ARRAY<element_type>`, where `element_type` specifies the element data type |
+| STRUCT | `STRUCT<field_name field_type, ...>`, where `field_name` specifies a field name and `field_type` specifies its data type |
 
 ### ARRAY
 
-语法：
+Syntax:
 
 ```sql
 ARRAY<element_type>
 ```
 
-列定义示例：
+Column definition examples:
 
 ```sql
 scores ARRAY<INT32>
@@ -72,7 +82,7 @@ payloads ARRAY<STRUCT<a INT32, b STRING>>
 matrix ARRAY<ARRAY<INT32>>
 ```
 
-数组字面量使用方括号：
+Array literals use square brackets:
 
 ```sql
 [10, 20, 30]
@@ -83,13 +93,13 @@ matrix ARRAY<ARRAY<INT32>>
 
 ### STRUCT
 
-语法：
+Syntax:
 
 ```sql
 STRUCT<field_name field_type, ...>
 ```
 
-列定义示例：
+Column definition examples:
 
 ```sql
 payload STRUCT<a INT32, b STRING>
@@ -97,7 +107,7 @@ payload STRUCT<scores ARRAY<INT32>, tags ARRAY<STRING>>
 payload STRUCT<inner STRUCT<a INT32, b STRING>, note STRING>
 ```
 
-STRUCT 字面量使用 `struct(...)` 构造：
+Construct STRUCT literals with `struct(...)`:
 
 ```sql
 struct(10, 'x')
@@ -105,12 +115,12 @@ struct([10, 20, 30], ['x', 'y'])
 struct(struct(10, 'x'), 'first')
 ```
 
-## 嵌套数据类型使用示例
+## Nested Data Type Examples
 
-### CREATE TABLE
+### Create a Table
 
 ```sql
-# 包含 ARRAY 类型的表
+-- Table containing an ARRAY
 CREATE TABLE sx_array(
     ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     sid INT32,
@@ -120,7 +130,7 @@ CREATE TABLE sx_array(
 PARTITION BY HASH(sid) PARTITIONS 2
 ENGINE=TimeSeries;
 
-# 包含 STRUCT 类型的表
+-- Table containing a STRUCT
 CREATE TABLE sx_struct(
     ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     sid INT32,
@@ -130,7 +140,7 @@ CREATE TABLE sx_struct(
 PARTITION BY HASH(sid) PARTITIONS 2
 ENGINE=TimeSeries;
 
-# 包含嵌套 STRUCT 的 ARRAY 类型的表
+-- Table containing an ARRAY of nested STRUCT values
 CREATE TABLE sx_nested(
     ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     sid INT32,
@@ -141,28 +151,28 @@ PARTITION BY HASH(sid) PARTITIONS 2
 ENGINE=TimeSeries;
 ```
 
-### INSERT
+### Insert Data
 
 ```sql
-# 插入 ARRAY 类型数据
+-- Insert ARRAY data
 INSERT INTO sx_array (ts, sid, scores) VALUES
 ('2024-09-01 10:00:00', 1, [10, 20, 30]),
 ('2024-09-01 10:05:00', 2, [40, NULL, 60]);
 
-# 插入 STRUCT 类型数据
+-- Insert STRUCT data
 INSERT INTO sx_struct (ts, sid, payload) VALUES
 ('2024-09-01 10:00:00', 1, struct(10, 'x')),
 ('2024-09-01 10:05:00', 2, struct(20, 'y'));
 
-# 插入嵌套 STRUCT 的 ARRAY 类型数据
+-- Insert an ARRAY of nested STRUCT values
 INSERT INTO sx_nested (ts, sid, payloads) VALUES
 ('2024-09-01 10:00:00', 1, [struct(10, 'x'), struct(20, 'y')]),
 ('2024-09-01 10:05:00', 2, [struct(NULL, 'z')]);
 ```
 
-### 查询示例
+### Query Examples
 
-嵌套字段访问：
+Access nested fields:
 
 ```sql
 SELECT sid, payload.a, payload.b
@@ -170,7 +180,7 @@ FROM sx_struct
 ORDER BY sid;
 ```
 
-数组元素访问：
+Access array elements:
 
 ```sql
 SELECT sid, scores[1], scores[3]
@@ -178,7 +188,7 @@ FROM sx_array
 ORDER BY sid;
 ```
 
-数组中的结构体字段访问：
+Access fields in array elements:
 
 ```sql
 SELECT sid, payloads[1].a, payloads[1].b
@@ -186,7 +196,7 @@ FROM sx_nested
 ORDER BY sid;
 ```
 
-数组切片：
+Slice an array:
 
 ```sql
 SELECT sid, scores[1:2], scores[1:3:2]
@@ -194,7 +204,7 @@ FROM sx_array
 ORDER BY sid;
 ```
 
-切片后继续访问嵌套字段：
+Access nested fields after slicing:
 
 ```sql
 SELECT sid, payloads[1:2][2].a, payloads[1:2][1].b
@@ -202,12 +212,12 @@ FROM sx_nested
 ORDER BY sid;
 ```
 
-## 约束与注意事项
+## Constraints and Notes
 
-- 数组下标从 `1` 开始。例如 `scores[1]` 表示第一个元素。
-- 数组切片语法为 `array[lower:upper]` 或 `array[lower:upper:step]`，其中 `lower` 和 `upper` 是切片的起始和结束位置（包含 `lower`，不包含 `upper`），`step` 是步长，默认为 `1`。当前数组切片需要显式写出上下界，例如 `scores[1:2]`、`scores[1:3:2]`。
-- 切片越界时不会报错，而是返回截断后的结果或空数组。
-- `STRUCT` 字面量是按位置匹配的，`struct(...)` 中值的个数和顺序必须与类型定义一致。
-- `ARRAY` 和 `STRUCT` 可以作为 `COUNT`、`ARRAY_AGG` 等聚合函数的输入。
-- `ARRAY` 和 `STRUCT` 不能作为分区键列使用。
-- `ARRAY` 和 `STRUCT` 的默认值必须是常量字面量，例如 `[10, 20, 30]` 或 `struct(10, 'x')`。
+- Array indexes start at `1`. For example, `scores[1]` refers to the first element.
+- Array slices use `array[lower:upper]` or `array[lower:upper:step]`. `lower` and `upper` are the start and end positions of the slice; `lower` is included and `upper` is excluded. `step` is the stride and defaults to `1`. Currently, array slices require explicit lower and upper bounds, such as `scores[1:2]` and `scores[1:3:2]`.
+- Out-of-bounds slices do not raise an error; they return a truncated result or an empty array.
+- STRUCT literals are matched by position. The number and order of values in `struct(...)` must match the type definition.
+- `ARRAY` and `STRUCT` can be passed to aggregate functions such as `COUNT` and `ARRAY_AGG`.
+- `ARRAY` and `STRUCT` cannot be used as partition key columns.
+- Defaults for `ARRAY` and `STRUCT` must be constant literals, such as `[10, 20, 30]` or `struct(10, 'x')`.

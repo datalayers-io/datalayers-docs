@@ -1,31 +1,45 @@
-# 插值
+---
+title: "Time-series Data Gap Filling"
+description: "Datalayers gap filling handles missing time-series data and empty sampling windows using data completion and interpolation."
+---
+# Time-series Data Gap Filling
 
-对时序数据进行分析或观测，通常需要对数据进行降采样，然后针对每个采样窗口中的数据应用聚合函数。
-由于原始数据缺失或稀疏，或者采样窗口选取过大，可能导致某些采样窗口中没有数据。这不利于分析或观测时序数据。
+## Overview
 
-为此，Datalayers 提供了插值功能，支持补全查询时间范围内缺失的采样窗口，并使用给定的插值函数对缺失的值进行填充。
-补全的功能由 `date_bin_gapfill` 函数提供，插值的功能由插值函数提供。
+Datalayers gap filling completes missing data and sampling windows in time-series data. Its interpolation algorithms help maintain time-series continuity and completeness.
 
-## 基础语法
+## Key Benefits
 
-为了实现插值，您需要：
+- **Fill missing values**: Automatically detect and fill time windows with missing data.
+- **Maintain continuity**: Keep time series continuous for analysis and visualization.
+- **Improve visualization**: Provide continuous data streams for charts and dashboards.
 
-1. 对时间戳列应用 `date_bin_gapfill` 函数，并将其作为分组列之一。
-    - 函数签名：`date_bin_gapfill(<interval>, <timestamp_column>[, <origin>])`。
-        - `interval`：采样窗口大小，可以为 `INTERVAL` 类型的字面值，或者结果为 `INTERVAL` 类型的表达式。
-        - `timestamp_column`：时间戳列，列约束中必须包含 NOT NULL。
-        - `origin`：可选参数，指定根据哪个时间戳以对齐时间窗口。
-2. 对聚合列应用插值函数。
-    - 线性插值：`fill_linear(<aggregate_col>)`。
-    - 使用该列前一个非空值填充：`fill_prev(<aggregate_col>)`。
-    - 使用给定值填充：`fill_value(<aggregate_col>, <value>)`。
-3. 使用 WHERE 从句给定查询的时间范围。
-    - 时间范围必须为有限范围，即有限的起始时间戳与有限的结束时间戳。
-    - 注意，插值的起始时间戳为 `min(p_min, d_min)`，终止时间戳为 `max(p_max, d_max)`。
-        - `p_min` 与 `p_max` 分别为查询条件中的时间范围的下界与上界。
-        - `d_min` 与 `d_max` 分别为原始数据中最小时间戳与最大时间戳。
+Time-series analysis or monitoring often requires downsampling and applying an aggregate function to the data in each sampling window.
+Some windows may contain no data because the source data is missing or sparse, or because the sampling window is too large. This can make time-series analysis or monitoring more difficult.
 
-语法示例：
+To address this, Datalayers provides gap filling to add missing sampling windows within a query's time range and fill missing values using a specified interpolation function.
+The `date_bin_gapfill` function adds missing windows, and interpolation functions fill their values.
+
+## Basic Syntax
+
+To perform interpolation:
+
+1. Apply `date_bin_gapfill` to the timestamp column and use it as one of the grouping columns.
+    - Function signature: `date_bin_gapfill(<interval>, <timestamp_column>[, <origin>])`.
+        - `interval`: Sampling window size. It can be an `INTERVAL` literal or an expression whose result is of type `INTERVAL`.
+        - `timestamp_column`: Timestamp column. Its column constraint must include `NOT NULL`.
+        - `origin`: Optional timestamp used to align the windows.
+2. Apply an interpolation function to an aggregate column.
+    - Linear interpolation: `fill_linear(<aggregate_col>)`.
+    - Fill with the previous non-NULL value in the column: `fill_prev(<aggregate_col>)`.
+    - Fill with a specified value: `fill_value(<aggregate_col>, <value>)`.
+3. Use a WHERE clause to specify the query's time range.
+    - The range must be finite, with both a finite start and end timestamp.
+    - Note that the interpolation start timestamp is `min(p_min, d_min)`, and the end timestamp is `max(p_max, d_max)`.
+        - `p_min` and `p_max` are the lower and upper bounds of the query time range.
+        - `d_min` and `d_max` are the minimum and maximum timestamps in the source data.
+
+Syntax example:
 
 ``` sql
 SELECT 
@@ -38,11 +52,11 @@ WHERE time >= '2024-01-16T08:00:00' AND time <= '2024-01-17T12:00:00'
 GROUP BY window
 ```
 
-## date_bin_gapfill 函数
+## date_bin_gapfill Function
 
-我们提供了一个 [`date_bin`](./date.md) 函数用来将数据划分到采样窗口。在此基础上，`date_bin_gapfill` 函数还会额外补全缺失的采样窗口。让我们用一个简单的例子来解释。
+The [`date_bin`](./date.md) function assigns data to sampling windows. The `date_bin_gapfill` function additionally fills in missing windows. The following example illustrates the difference.
 
-给定原始时间序列：
+Given the following source time series:
 
 ``` text
 +---------------------------+
@@ -52,8 +66,8 @@ GROUP BY window
 +---------------------------+
 ```
 
-将采样窗口大小设定为 30 分钟，应用 `date_bin` 函数后，每个时间戳被划分到它所属的采样窗口。
-例如， `2024-01-16T10:40:00+08:00` 这条记录被划分到起始时间戳为 `2024-01-16T10:30:00+08:00` 的采样窗口。
+Set the sampling window to 30 minutes. After applying `date_bin`, each timestamp is assigned to its sampling window.
+For example, the record at `2024-01-16T10:40:00+08:00` is assigned to the window that starts at `2024-01-16T10:30:00+08:00`.
 
 ``` text
 +---------------------------+
@@ -63,8 +77,8 @@ GROUP BY window
 +---------------------------+
 ```
 
-使用同样的窗口大小，应用 `date_bin_gapfill` 函数后，缺失的采样窗口得到补全。
-例如，在起始时间为 `2024-01-16T10:30:00+08:00` 的窗口和起始时间为 `2024-01-16T11:30:00+08:00` 的窗口之间存在一个缺失的、起始时间为 `2024-01-16T11:00:00+08:00` 的采样窗口。这些缺失的采样窗口会被补全。
+With the same window size, applying `date_bin_gapfill` fills the missing sampling windows.
+For example, there is a missing window starting at `2024-01-16T11:00:00+08:00` between the windows starting at `2024-01-16T10:30:00+08:00` and `2024-01-16T11:30:00+08:00`. The missing sampling window is added.
 
 ``` text
 +---------------------------+
@@ -76,9 +90,9 @@ GROUP BY window
 +---------------------------+
 ```
 
-与 `date_bin` 函数类似，`date_bin_gapfill` 函数也支持一个可选的 `origin` 参数。这个参数控制采样窗口根据哪个时间戳进行对齐。
-`origin` 默认为 UTC 时区的 `1970-01-01T00:00:00` 时间。
-对于我们的例子，如果将 `origin` 设置为 `1970-01-01T00:05:00`，则应用 `date_bin_gapfill` 后的结果为：
+Like `date_bin`, `date_bin_gapfill` supports an optional `origin` parameter that determines the timestamp used to align the sampling windows.
+The default `origin` is `1970-01-01T00:00:00` in the UTC time zone.
+For this example, if `origin` is set to `1970-01-01T00:05:00`, the result of `date_bin_gapfill` is:
 
 ``` text
 +---------------------------+
@@ -90,44 +104,44 @@ GROUP BY window
 +---------------------------+
 ```
 
-## 插值函数
+## Interpolation Functions
 
-插值函数用来对每个缺失的采样窗口中的聚合列进行填充。我们目前支持三种填充策略，分别对应三个插值函数：
+Interpolation functions fill aggregate columns in missing sampling windows. Three fill strategies are supported:
 
-- `fill_linear`：对于一个缺失行，使用该列前一个非空行以及后一个非空行的线性插值进行填充。如果前或后没有非空行，则不填充。
-- `fill_prev`：对于一个缺失行，使用该列前一个非空行的值进行填充。如果前面没有非空行，则不填充。
-- `fill_value`：对于一个缺失行，使用给定的值进行填充。
+- `fill_linear`: Fills a missing row with a linear interpolation between the previous and next non-NULL values in the column. If either value is unavailable, the row is not filled.
+- `fill_prev`: Fills a missing row with the previous non-NULL value in the column. If no previous non-NULL value exists, the row is not filled.
+- `fill_value`: Fills a missing row with the specified value.
 
-特别注意，如果 SQL 语句中包含时间戳列之外的分组列，那么插值会针对每个分组单独执行。这是考虑到不同分组的数据可能没有显著的关联，如果允许跨分组插值，可能得到异常点（Outlier）。
+If a SQL statement includes grouping columns other than the timestamp column, interpolation is performed separately for each group. Data in different groups may not be meaningfully related, so interpolating across groups could produce outliers.
 
-## date_bin、date_bin_gapfill 函数的起始时间
+## Origin for date_bin and date_bin_gapfill
 
-默认情况下，`date_bin` 和 `date_bin_gapfill` 的起始时间对齐参数 `origin` 是 ​UTC 时区的 1970-01-01T00:00:00​（Unix Epoch）。因此，如果函数中未显式指定 `origin`，窗口会从 ​UTC 时间的 0 点​ 开始对齐，而非本地时区的 0 点。
+By default, the `origin` parameter for `date_bin` and `date_bin_gapfill` is `1970-01-01T00:00:00` in the UTC time zone (the Unix epoch). If `origin` is not specified, windows are therefore aligned to 00:00 UTC, not to midnight in the local time zone.
 
-若数据时间戳为 2024-01-16T10:40:00+08:00（东八区），`date_bin('1 day', time)` 会将其对齐到 ​UTC 的 0 点​（即东八区的早上 8 点），而非东八区本地 0 点。
-若需从北京时间 0 点对齐，需显式指定 `origin` 如下：
+If a data timestamp is `2024-01-16T10:40:00+08:00` (UTC+08:00), `date_bin('1 day', time)` aligns it to 00:00 UTC (08:00 in UTC+08:00), not to local midnight.
+To align windows to midnight in Beijing time, specify `origin` explicitly as follows:
 
 ``` sql
 date_bin('1 day', time, '2024-01-01T00:00:00+08:00')
 ```
 
 
-## 其他注意事项
+## Other Notes
 
-- `date_bin_gapfill` 只能作为投影列，且必须作为分组列。
-- 插值函数只能作为投影列，不能出现在其他从句中。
-- `date_bin_gapfill` 和插值函数只能作为最外层的表达式。例如 `count(date_bin_gapfill(..))`、`max(fill_prev(avg(usage_user)))` 都是不允许的。
-- `date_bin_gapfill` 在一个 SQL 中最多只能出现一次。
-- `date_bin_gapfill` 的 `interval` 和 `origin` 参数可以为字面量，也可以为表达式，只要表达式的类型符合要求。
-- 插值函数必须和 `date_bin_gapfill` 函数联合使用，但是 `date_bin_gapfill` 函数可以单独使用。
-- 每个聚合列最多只能应用一个插值函数。例如 `SELECT date_bin_gapfill(...), fill_linear(avg(usage_user)), fill_prev(avg(usage_user)) FROM CPU ...` 是不允许的。
-- 插值后的结果总会使用分组列进行排序。
-- 插值后的数据的时间范围为 `WHERE` 从句中指定的时间范围与每个分组内数据的时间范围的较大者。
-- `fill_linear`、`fill_prev`、`fill_value` 实际上是函数的别名。它们的标准名称分别为 `interpolate`、`locf`、`value`。在 SQL 语句中，可以随意使用标准名称或者别名。但是在打印的结果集中，我们总是使用标准名称作为列名。
+- `date_bin_gapfill` can only be used as a projection column, and it must be a grouping column.
+- Interpolation functions can only be used as projection columns, not in other clauses.
+- `date_bin_gapfill` and interpolation functions can only be outermost expressions. For example, `count(date_bin_gapfill(..))` and `max(fill_prev(avg(usage_user)))` are not allowed.
+- `date_bin_gapfill` can appear at most once in a SQL statement.
+- The `interval` and `origin` parameters of `date_bin_gapfill` can be literals or expressions, provided the expression types meet the requirements.
+- Interpolation functions must be used together with `date_bin_gapfill`, but `date_bin_gapfill` can be used by itself.
+- At most one interpolation function can be applied to each aggregate column. For example, `SELECT date_bin_gapfill(...), fill_linear(avg(usage_user)), fill_prev(avg(usage_user)) FROM CPU ...` is not allowed.
+- Results after interpolation are always sorted by the grouping columns.
+- The time range of interpolated data is the greater of the time range specified in the `WHERE` clause and the time range of the data within each group.
+- `fill_linear`, `fill_prev`, and `fill_value` are aliases for `interpolate`, `locf`, and `value`, respectively. Either the standard names or aliases can be used in SQL statements. The standard names are always used as column names in the printed result set.
 
-## 示例
+## Examples
 
-给定 `cpu` 表的原始数据如下：
+Given the following source data in the `cpu` table:
 
 ``` text
 +---------------------------+------------+------------+--------------+------------+
@@ -153,8 +167,7 @@ date_bin('1 day', time, '2024-01-01T00:00:00+08:00')
 +---------------------------+------------+------------+--------------+------------+
 ```
 
-将 `region` 和 `time` 作为分组列，使用 `date_bin_gapfill` 对数据进行分组以及窗口补全，
-查询 `region = 'eu-west'` 分组内 `usage_user`、`usage_system`、`usage_idle` 三个列的平均值：
+Use `region` and `time` as grouping columns and `date_bin_gapfill` to group the data and fill missing windows. Query the average values of `usage_user`, `usage_system`, and `usage_idle` for the group where `region = 'eu-west'`:
 
 ``` text
 +---------------------------+---------+---------------------+-----------------------+---------------------+
@@ -179,7 +192,7 @@ date_bin('1 day', time, '2024-01-01T00:00:00+08:00')
 +---------------------------+---------+---------------------+-----------------------+---------------------+
 ```
 
-在以上查询中加入插值函数，使用 `interpolate`、`locf`、`value` 插值函数分别对 `usage_user`、`usage_system`、`usage_idle` 列的平均值，进行填充：
+Add interpolation functions to the query above to fill the average values of `usage_user`, `usage_system`, and `usage_idle` using `interpolate`, `locf`, and `value`, respectively:
 
 ``` text
 +---------------------------+---------+----------------------------------+-----------------------------+----------------------------------------+
