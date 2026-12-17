@@ -28,11 +28,11 @@
 #      title_cn: 系统架构
 #      path: introduction/architecture
 
-- title_en: Getting Started
+- title_en: Quick Start
   title_cn: 快速开始
   collapsed: false
   children:
-    - title_en: Installation
+    - title_en: Installation and Deployment
       title_cn: 安装部署
       children:
         - title_en: Docker
@@ -78,7 +78,7 @@
         - title_en: Redis Protocol
           title_cn: Redis 协议
           path: development-guide/redis
-    - title_en: Table Design Best Practices
+    - title_en: Table Design
       title_cn: 数据表设计
       path: development-guide/table-design/overview
       collapsed: true
@@ -86,16 +86,16 @@
         - title_en: Overview
           title_cn: 概述
           path: development-guide/table-design/overview
-        - title_en: Time-Series Table Design
+        - title_en: Time-Series 
           title_cn: 时序存储
           path: development-guide/table-design/timeseries-table-design
-        - title_en: Fulltext
+        - title_en: Full-Text Search
           title_cn: 全文检索
           path: development-guide/table-design/fulltext-table-design
-    - title_en: High-Performance Writing
+    - title_en: High-Performance Data Ingestion
       title_cn: 高性能写入
       path: development-guide/high-performance-ingestion
-    - title_en: Query Performance Tuning
+    - title_en: Query Performance Optimization
       title_cn: 查询加速
       path: development-guide/query-performance-tuning-overview
       collapsed: true
@@ -103,7 +103,7 @@
         - title_en: Index Cache
           title_cn: 索引缓存调优
           path: development-guide/query-optimization/index-cache-optimization
-        - title_en: Data Cache
+        - title_en: Hot-Data Cache
           title_cn: 热点数据缓存
           path: development-guide/query-optimization/hybrid-cache-optimization
         - title_en: Last Cache
@@ -123,7 +123,7 @@
             - title_en: Index Hints
               title_cn: Index Hints
               path: development-guide/query-optimization/hints/index
-    - title_en: Downsampling
+    - title_en: Time-Window Queries
       title_cn: 时间窗口查询
       path: development-guide/time-window-aggregation-query
     - title_en: Object Storage
@@ -133,7 +133,7 @@
   title_cn: SQL 参考
   collapsed: true
   children:
-    - title_en: Data Type
+    - title_en: Data Types
       title_cn: 数据类型
       path: sql-reference/data-type
       collapsed: true
@@ -141,7 +141,7 @@
         - title_en: DECIMAL
           title_cn: DECIMAL
           path: sql-reference/decimal
-    - title_en: Operator
+    - title_en: Operators
       title_cn: 运算符
       path: sql-reference/operators
     - title_en: Table Engine
@@ -264,22 +264,22 @@
       title_cn: 函数
       collapsed: true
       children:
-        - title_en: Aggregation
+        - title_en: Aggregate Functions
           title_cn: 聚合函数
           path: sql-reference/aggregation
-        - title_en: Date
+        - title_en: Date and Time Functions
           title_cn: 时间与日期函数
           path: sql-reference/date
-        - title_en: Math
+        - title_en: Mathematical Functions
           title_cn: 数学函数
           path: sql-reference/math
-        - title_en: Gap Fill
+        - title_en: Gap-Filling Functions
           title_cn: 插值函数
           path: sql-reference/gap_fill
-        - title_en: JSON
+        - title_en: JSON Functions
           title_cn: JSON 函数
           path: sql-reference/json
-        - title_en: Cast
+        - title_en: Type Conversion Functions
           title_cn: 类型转换函数
           path: sql-reference/cast
         - title_en: Table Functions
@@ -288,7 +288,7 @@
         - title_en: Streaming Window Functions
           title_cn: 流式窗口函数
           path: sql-reference/streaming-window
-        - title_en: Fulltext Functions
+        - title_en: Full-Text Search Functions
           title_cn: 全文检索函数
           path: sql-reference/fulltext-functions
         - title_en: Vector Functions
@@ -300,10 +300,10 @@
     - title_en: INFORMATION_SCHEMA
       title_cn: INFORMATION_SCHEMA
       path: sql-reference/information-schema
-    - title_en: Configure Column Codec
+    - title_en: Column Encoding and Compression
       title_cn: 列编码与压缩算法
       path: sql-reference/column-codec
-- title_en: Log Search
+- title_en: Full-Text Search (Beta)
   title_cn: 全文检索（Beta）
   collapsed: true
   children:
@@ -355,20 +355,20 @@
       title_cn: 向量索引
       path: vector-search/vector-index
 
-- title_en: Streaming
+- title_en: Stream Processing
   title_cn: 流计算
   collapsed: true
   children:
-    - title_en: Streaming Overview
+    - title_en: Stream Processing Overview
       title_cn: 概述
       path: streaming/overview
     - title_en: Quick Start
       title_cn: 快速开始
       path: streaming/quick-start
-    - title_en: Computation Model
+    - title_en: Stream Processing Model
       title_cn: 计算模型
       path: streaming/model
-    - title_en: Use cases
+    - title_en: Use Cases
       title_cn: 应用示例
       path: streaming/use_cases
     - title_en: Formats
@@ -391,7 +391,7 @@
           title_cn: HTTP
           path: streaming/http
 
-- title_en: Query Federation
+- title_en: Federated Queries
   title_cn: 联邦查询
   collapsed: true
   children:
@@ -402,7 +402,7 @@
       title_cn: 快速开始
       path: query-federation/quick-start
 
-- title_en: Key Value Data Model
+- title_en: Key-Value Storage
   title_cn: Key-Value 存储
   collapsed: true
   children:
@@ -430,7 +430,7 @@
       title_cn: PromQL 兼容性
       path: prometheus/promql-compatibility
 
-- title_en: Operation Guide
+- title_en: Operations Guide
   title_cn: 运维指南
   collapsed: true
   children:
@@ -441,13 +441,13 @@
       title_cn: 性能与调优
       collapsed: true
       children:
-        - title_en: Performance Tuning (Linux)
+        - title_en: Operating System Optimization (Linux)
           title_cn: 操作系统优化
           path: admin/system-tune
-        - title_en: Optimize Configuration
+        - title_en: Configuration Optimization
           title_cn: 优化配置
           path: admin/optimize-configuration
-    - title_en: Datalayers Configuration
+    - title_en: Datalayers Configuration Reference
       title_cn: 配置手册
       path: admin/datalayers-configuration
       collapsed: true
@@ -485,7 +485,7 @@
         - title_en: License Configuration
           title_cn: License 配置
           path: admin/configuration-fields/license
-    - title_en: Command Line Interface
+    - title_en: Command-Line Interface
       title_cn: 命令行工具
       path: admin/datalayers-cli
     #- title_en: Capacity Model
@@ -500,17 +500,17 @@
     #- title_en: Storage Node Scaling
     #  title_cn: 存储节点扩缩容
     #  path: admin/storage-node-scaling
-    - title_en: Statistics and Metrics
+    - title_en: Observability
       title_cn: 可观测性
       collapsed: false
       children:
         - title_en: Metrics
           title_cn: 指标
           path: admin/system-metrics
-        - title_en: Monitor
+        - title_en: System Monitoring
           title_cn: 系统监控
           path: admin/system-monitor-grafana
-- title_en: Integration
+- title_en: Application Integrations
   title_cn: 应用集成
   collapsed: true
   children:
@@ -523,42 +523,42 @@
     - title_en: OpenTelemetry
       title_cn: OpenTelemetry
       path: integration/datalayers-with-opentelemetry
-- title_en: Tools
+- title_en: Management Tools
   title_cn: 管理工具
   collapsed: true
   children:
     - title_en: DBeaver
       title_cn: DBeaver
       path: integration/datalayers-with-dbeaver
-- title_en: User & Security
+- title_en: Security and Compliance
   title_cn: 安全与合规
   collapsed: true
   children:
-    - title_en: TLS
+    - title_en: TLS Encryption
       title_cn: 连接加密（TLS）
       path: user-security/tls
-    - title_en: Data-at-Rest Encryption
+    - title_en: Encryption at Rest
       title_cn: 存储数据加密
       path: security/encryption/data-at-rest-encryption
     - title_en: Authentication and Authorization
       title_cn: 认证与权限
       collapsed: true
       children:
-        - title_en: Authentication
+        - title_en: Connection Authentication
           title_cn: 连接认证
           path: user-security/authentication/overview
           collapsed: true
           children:
-            - title_en: Overview
+            - title_en: Static Authentication
               title_cn: 静态认证
               path: user-security/authentication/static
             - title_en: RBAC
               title_cn: 基于角色的访问控制（RBAC）
               path: user-security/authentication/rbac
-            - title_en: Authentication chain
+            - title_en: Authentication Chain
               title_cn: 认证链
               path: user-security/authentication/chain
-        - title_en: Authorization
+        - title_en: Access Control
           title_cn: 访问控制
           collapsed: true
           children:
@@ -571,7 +571,7 @@
             - title_en: Role Management
               title_cn: 角色管理
               path: user-security/rbac/role
-            - title_en: Privileges
+            - title_en: Privilege Management
               title_cn: 权限管理
               path: user-security/rbac/privilege
     - title_en: Audit Logs
@@ -584,6 +584,6 @@
   title_cn: 版本发布说明
   collapsed: true
   children:
-    - title_en: Releases
+    - title_en: Release History
       title_cn: 版本发布
       path: releases/changes
