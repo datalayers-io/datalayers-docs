@@ -39,14 +39,33 @@ SELECT /*+ SET_VAR(parallel_degree=4), SET_VAR(hybrid_cache=off) */ * FROM t;
 
 ## Verification
 
-Use `EXPLAIN` or `EXPLAIN ANALYZE` to inspect the physical execution plan and confirm the Hybrid Cache state:
+Use `EXPLAIN` or `EXPLAIN ANALYZE` to inspect the physical execution plan and confirm the Hybrid Cache state. The cache state is shown in the `hybrid_cache` field of the `ScanExec` operator:
 
 ```sql
--- If Hybrid Cache is configured, the PartitionScanExec operator shows hybrid_cache=on
+-- File cache is configured on the server and the query uses the cache
 EXPLAIN SELECT * FROM t;
+-- Sample output: ..., hybrid_cache=enabled
 
--- If Hybrid Cache is not configured, or the hint disables it, PartitionScanExec shows hybrid_cache=off
+-- File cache is configured on the server, but the hint disables caching
 EXPLAIN SELECT /*+ SET_VAR(hybrid_cache=off) */ * FROM t;
+-- Sample output: ..., hybrid_cache=off
+
+-- File cache is not configured on the server, so the hint has no effect
+EXPLAIN SELECT /*+ SET_VAR(hybrid_cache=on) */ * FROM t;
+-- Sample output: ..., hybrid_cache=disabled
 ```
 
-> **Note**: If Hybrid Cache was not configured when Datalayers started (both `object_store.file_cache` and `object_store.metadata_cache` are empty), the output shows `hybrid_cache=off` regardless of the Hint setting.
+`hybrid_cache` has three states:
+
+| State | Description |
+| --- | --- |
+| `disabled` | File cache is not configured on the server, so Hybrid Cache is unavailable |
+| `off` | File cache is configured, but the current query disables caching via the Hint |
+| `enabled` | The current query uses Hybrid Cache |
+
+When `EXPLAIN ANALYZE` is used, `enabled` expands to actual cache hit statistics:
+
+```sql
+EXPLAIN ANALYZE SELECT * FROM t;
+-- Sample output: ..., hybrid_cache={hit=10, miss=2, cache_served_bytes=1.2 MiB}
+```
