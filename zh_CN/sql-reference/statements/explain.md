@@ -106,7 +106,7 @@ ScanExec: filters=[sid = Int32(1)], limit=None, output_ordering=[ts ASC],
 | `output_ordering` | 输出数据满足的排序 |
 | `range_sort` | 该扫描内部使用的 range 排序优化 |
 | `ordering_requirements` | 上层要求扫描满足的排序 |
-| `dynamic_filter` | 下推的动态过滤器，格式为 `{expr=[...], generation=...}`；没有时为 `none`。`generation` 表示动态过滤器被更新的代数 |
+| `dynamic_filter` | 上层算子下推的动态过滤表达式，格式为 `{expr=[...], generation=...}`，`generation` 表示表达式被更新的代数，用于判断上层算子是否真正执行了表达式的更新操作。在 `EXPLAIN ANALYZE` 下还会追加 `pruned_memtables=...` 和 `pruned_files=...`，表示被动态过滤表达式裁剪掉的 Memtable / SST 文件数量 |
 | `output_partitions` | 输出分区数 |
 | `batch_size` | 本次扫描设定的输出数据 batch size |
 | `schema_bytes` | 输出 schema 的估算内存占用 |
@@ -217,16 +217,18 @@ hybrid_cache={hit=10, miss=2, cache_served_bytes=1.2 MiB}
 | --- | --- | --- |
 | `files_ranges_pruned` | 通过文件级统计信息（分区值、文件 Min/Max 等）裁剪掉的文件/文件段数量。文件裁剪通常在规划阶段完成，但当存在动态过滤器（如 Join 产生的运行时过滤条件）时也可能在执行阶段裁剪 | `pruned/total`，单次 SST 扫描 `total` 恒为 1，`pruned` 为 0（扫描）或 1（完全裁剪），多文件聚合后 `pruned` 可 > 0 |
 | `row_groups_pruned` | 通过 Row Group 级别的列 Min/Max 和 Null Count 统计信息裁剪掉的 Row Group 数量 | `pruned/total`，`total` 等于文件中 Row Group 总数，`pruned` 越多说明统计信息过滤效果越好 |
+| `row_groups_pruned_bloom_filter` | 通过 Parquet Bloom Filter 裁剪掉的 Row Group 数量 | `pruned/total`，仅当查询谓词涉及带 Bloom Filter 的列时有值，未命中 Bloom Filter 的 Row Group 会被跳过 |
+| `bloom_filter_eval_time` | 加载和探测 Parquet Bloom Filter 的耗时，展示单位为毫秒（ms） | 毫秒级，仅当查询谓词涉及带 Bloom Filter 的列时有值 |
 | `limit_pruned_row_groups` | 由于 LIMIT 下推导致的 Row Group 裁剪（满足所需行数后提前停止读取后续 Row Group） | `pruned/total`，仅在包含 LIMIT 的查询中出现，`pruned` 越大说明提前终止得越早 |
 | `page_index_pages_pruned` | 通过 Page Index 级别的统计信息裁剪掉的 Page 数量 | `pruned/total`，仅在文件包含 Page Index 时有效，`pruned` 越多 I/O 节省越多 |
 | `page_index_rows_pruned` | 通过 Page Index 级别的统计信息裁剪掉的行数 | `pruned/total`，仅在文件包含 Page Index 时有效，`pruned` 越大说明页级过滤效果越好 |
 | `bytes_scanned` | 实际从对象存储物理读取的字节数 | 取决于查询过滤条件和文件大小，KB~GB |
 | `pushdown_rows_pruned` | 被行级谓词下推（Parquet 解码期间的 Row Filter）过滤掉的行数 | 取决于谓词选择性和数据分布 |
 | `pushdown_rows_matched` | 通过行级谓词下推的行数 | `pushdown_rows_matched + pushdown_rows_pruned` = 谓词下推评估的总行数 |
-| `row_pushdown_eval_time` | 行级谓词下推过滤的评估耗时（纳秒，显示为 ms） | 毫秒级，受影响行数影响 |
-| `statistics_eval_time` | Row Group 级别统计信息过滤的评估耗时（纳秒，显示为 ms） | 毫秒级，通常远小于 I/O 时间 |
-| `page_index_eval_time` | Page Index 级别过滤的评估耗时（纳秒，显示为 ms） | 毫秒级，仅在使用了 Page Index 时有值 |
-| `metadata_load_time` | 读取和解析 Parquet 文件 Footer 元数据的耗时（纳秒，显示为 ms） | 毫秒级，单个文件通常 <10ms |
+| `row_pushdown_eval_time` | 行级谓词下推过滤的评估耗时，展示单位为毫秒（ms） | 毫秒级，受影响行数影响 |
+| `statistics_eval_time` | Row Group 级别统计信息过滤的评估耗时，展示单位为毫秒（ms） | 毫秒级，通常远小于 I/O 时间 |
+| `page_index_eval_time` | Page Index 级别过滤的评估耗时，展示单位为毫秒（ms） | 毫秒级，仅在使用了 Page Index 时有值 |
+| `metadata_load_time` | 读取和解析 Parquet 文件 Footer 元数据的耗时，展示单位为毫秒（ms） | 毫秒级，单个文件通常 <10ms |
 | `scan_efficiency` | 扫描效率百分比 = `bytes_scanned / total_bytes * 100%`。`total_bytes` 为文件未压缩总大小，`bytes_scanned` 为实际读取的字节数 | 0%~100%，越高说明扫描越“浪费”（读取了更多不需要的数据），越低说明列裁剪和谓词下推效果越好 |
 
 #### 说明
@@ -235,6 +237,7 @@ hybrid_cache={hit=10, miss=2, cache_served_bytes=1.2 MiB}
 
 - `files_ranges_pruned`
 - `row_groups_pruned`
+- `row_groups_pruned_bloom_filter`
 - `limit_pruned_row_groups`
 - `page_index_pages_pruned`
 - `page_index_rows_pruned`
